@@ -8,25 +8,32 @@ const CONFIG={
   bloqueados:[],          // dias sem vaga: '2027-01-16'
 };
 
-/* Valores de referência. tiers = preço por pessoa com 1, 2, 3 ou mais. */
+/* Valores de referência. tiers = preço por pessoa com 1, 2, 3 ou mais.
+   esf (esforço) e alt (altura) vão de 0 a 4; bom = para que serve: foto, desafio, mata, leve.
+   Os três só mudam a ordem da lista quando a pessoa pede ajuda para escolher. */
 const TOURS={
-  gavea:{t:'Pedra da Gávea',img:'img/feat.jpg',tiers:[350,280,230],priv:380,lvl:'Puxada',main:1},
-  bonita:{t:'Pedra Bonita',img:'img/t_bonita.jpg',tiers:[120],lvl:'Leve',d:'Vista para a Gávea'},
-  irmaos:{t:'Dois Irmãos',img:'img/t_irmaos.jpg',tiers:[130],lvl:'Leve',d:'Praia e cidade'},
-  telegrafo:{t:'Pedra do Telégrafo',img:'img/t_telegrafo.jpg',tiers:[170],lvl:'Leve',d:'A foto famosa'},
-  tijuca:{t:'Pico da Tijuca',img:'img/t_tijuca.jpg',tiers:[180],lvl:'Média',d:'Escadaria na pedra'},
-  urca:{t:'Morro da Urca',img:'img/t_urca.jpg',tiers:[110],lvl:'Fácil',d:'Pão de Açúcar de perto'},
-  barco:{t:'Passeio de barco',img:'img/t_barco.jpg',tiers:[250],lvl:'Parceiro',d:'Mar e orla do Rio',mar:1},
+  gavea:{t:'Pedra da Gávea',img:'img/feat.webp',tiers:[350,280,230],priv:380,lvl:'Puxada',d:'Escalada e topo em 360°',main:1,esf:4,alt:4,bom:['foto','desafio','mata']},
+  bonita:{t:'Pedra Bonita',img:'img/t_bonita.webp',tiers:[120],lvl:'Leve',d:'Vista para a Gávea',esf:1,alt:1,bom:['foto','leve']},
+  irmaos:{t:'Dois Irmãos',img:'img/t_irmaos.webp',tiers:[130],lvl:'Leve',d:'Praia e cidade',esf:1,alt:2,bom:['foto']},
+  telegrafo:{t:'Pedra do Telégrafo',img:'img/t_telegrafo.webp',tiers:[170],lvl:'Leve',d:'A foto famosa',esf:1,alt:1,bom:['foto']},
+  tijuca:{t:'Pico da Tijuca',img:'img/t_tijuca.webp',tiers:[180],lvl:'Média',d:'Escadaria na pedra',esf:2,alt:2,bom:['desafio','mata']},
+  urca:{t:'Morro da Urca',img:'img/t_urca.webp',tiers:[110],lvl:'Fácil',d:'Pão de Açúcar de perto',esf:1,alt:1,bom:['mata','leve']},
+  barco:{t:'Passeio de barco',img:'img/t_barco.webp',tiers:[250],lvl:'Sem trilha',d:'Mar e orla do Rio',mar:1,esf:0,alt:0,bom:['leve']},
 };
-/* Transfer: por carro de até 4 pessoas, por trecho. */
-const TRANSFER={nao:{t:'Vou por conta',i:'ok',v:0},hotel:{t:'Hotel ou hostel',i:'car',v:90},aero:{t:'Aeroporto',i:'plane',v:180}};
+/* Transporte: valor por carro e por trecho. "x" = quantos trechos. */
+const TRANSPORTE={valor:90,lugares:4};
+const CARRO={
+  nao:{t:'Não preciso',d:'Encontro o Tonny no início da trilha.',i:'boot',x:0},
+  volta:{t:'Sim, ida e volta',d:'Um carro busca você, leva até o início da trilha e traz de volta.',i:'car',x:2},
+  ida:{t:'Sim, só a ida',d:'Um carro busca você e leva até o início da trilha.',i:'pin',x:1},
+};
 const EXTRAS={
-  drone:{t:'Vídeo de drone',d:'Seu dia filmado do alto',v:150,i:'drone',img:'img/t_drone.jpg'},
-  fotos:{t:'Fotos do passeio',d:'Fotos tratadas no seu celular',v:60,i:'cam',img:'img/laje.jpg'},
+  drone:{t:'Vídeo de drone',d:'O seu dia filmado do alto',v:150,i:'drone',img:'img/t_drone.webp'},
+  fotos:{t:'Fotos do passeio',d:'Fotos tratadas, direto no seu celular',v:60,i:'cam',img:'img/t_fotos.webp'},
 };
 /* Tonny em ação: vídeo tem v e img (capa); foto tem só img. */
 const ACAO=[
-  {v:'img/garoto.mp4',img:'img/p_garoto.jpg',t:'Na corda, um passo de cada vez.'},
-  {v:'img/bebe.mp4',img:'img/p_bebe.jpg',t:'Cadeirinha conferida antes de subir.'},
-  {img:'img/cliente.jpg',t:'Ele recebe, equipa e sobe junto.'},
+  {v:'img/garoto.mp4',img:'img/p_garoto.webp',t:'Na corda, um passo de cada vez.'},
+  {v:'img/bebe.mp4',img:'img/p_bebe.webp',t:'Cadeirinha conferida antes de subir.'},
+  {img:'img/cliente.webp',t:'Ele recebe, equipa e sobe junto.'},
 ];
