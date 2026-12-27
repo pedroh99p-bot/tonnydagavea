@@ -1,5 +1,6 @@
 /* Traduções. Chave = texto em português; valor = [inglês, espanhol]. */
 const D={
+'Cadeirinha conferida antes de subir.':['Harness checked before climbing.','Arnés revisado antes de subir.'],
 'O rosto da Pedra da Gávea':['The face of Pedra da Gávea','El rostro de la Pedra da Gávea'],
 'Suba a Pedra da Gávea com quem conhece o caminho':['Climb Pedra da Gávea with someone who knows the way','Sube la Pedra da Gávea con quien conoce el camino'],
 'Guia Tonny, bombeiro civil. Cerca de 1.500 subidas em 10 anos.':['Guide Tonny, civil firefighter. About 1,500 climbs in 10 years.','Guía Tonny, bombero civil. Unas 1.500 subidas en 10 años.'],

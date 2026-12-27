@@ -1,6 +1,6 @@
 /* Tudo o que muda sem mexer no resto do site. */
 const CONFIG={
-  whatsapp:'',            // número do Tonny com DDI e DDD, só dígitos: 5521999999999
+  whatsapp:'5511994981027', // número do Tonny com DDI e DDD, só dígitos
   pix:{chave:'',nome:'TONNY DA GAVEA',cidade:'RIO DE JANEIRO'}, // sem chave, a tela do Pix fica em modo demonstração
   leads:'',               // endereço que recebe o lead por POST (planilha, Supabase, automação)
   sinal:.3,               // parte paga na reserva
@@ -26,6 +26,7 @@ const EXTRAS={
 };
 /* Tonny em ação: vídeo tem v e img (capa); foto tem só img. */
 const ACAO=[
+  {v:'img/garoto.mp4',img:'img/p_garoto.jpg',t:'Na corda, um passo de cada vez.'},
+  {v:'img/bebe.mp4',img:'img/p_bebe.jpg',t:'Cadeirinha conferida antes de subir.'},
   {img:'img/cliente.jpg',t:'Ele recebe, equipa e sobe junto.'},
-  {v:'img/subida.mp4',img:'img/p_subida.jpg',t:'Na corda, um passo de cada vez.'},
 ];
