@@ -222,8 +222,8 @@ data(){
 },
 pedido(){
   if(pix){const cod=codigoPix();return head('Pague o sinal no Pix')
-    +`<div class="pixv"><small>Sinal</small><b>${brl(sinal())}</b></div>${CONFIG.pix.chave?'':'<span class="demo">Demonstração. Este código não cobra nada.</span>'}<div class="code"><span>${esc(cod)}</span><button id="copy">Copiar</button></div>`
-    +`<ul class="ol"><li><b>1</b><span>Copie o código e abra o app do seu banco.</span></li><li><b>2</b><span>Escolha Pix copia e cola.</span></li><li><b>3</b><span>Volte aqui e envie o comprovante ao Tonny.</span></li></ul>`}
+    +`<div class="pixv"><small>Sinal</small><b>${brl(sinal())}</b>${CONFIG.pix.chave?'':qrSimulado()+'<small>Simulação. Este código não cobra nada.</small>'}</div><div class="code"><span>${esc(cod)}</span><button id="copy">Copiar</button></div>`
+    +`<ul class="ol"><li><b>1</b><span>${CONFIG.pix.chave?'Copie o código.':'Leia o QR Code ou copie o código.'}</span></li><li><b>2</b><span>Pague no app do seu banco.</span></li><li><b>3</b><span>Volte aqui e envie o comprovante ao Tonny.</span></li></ul>`}
   return head('Seu pacote','Confira. Toque em trocar para mudar algo.')
    +`<div class="sum">${items().map(x=>`<div>${ic(x.i)}<span class="tx"><span>${x.t}</span>${x.d?`<span class="d">${x.d}</span>`:''}</span><strong>${brl(x.v)}</strong><button data-ir="${x.go}">trocar</button></div>`).join('')}
      <div>${ic('cal')}<span class="tx">${dataTxt()} · ${S.hour}</span><button data-ir="data">trocar</button></div>
@@ -235,6 +235,13 @@ pedido(){
     <button class="alt" id="antes">${ic('zap','color:#1FA855;--duo:#25D366')}<span>Falar com o Tonny antes de pagar</span></button><p class="fine">Valores de referência. O Tonny confirma no WhatsApp.</p>`;
 }};
 
+/* shortcut: QR só de desenho, para apresentar a tela; trocar pelo QR da API de pagamento quando ela entrar */
+function qrSimulado(){
+  let r='',k=7;
+  for(let y=0;y<29;y++)for(let x=0;x<29;x++){k=(k*73+41)%251;const canto=(x<8&&y<8)||(x>20&&y<8)||(x<8&&y>20),meio=x>9&&x<19&&y>9&&y<19;if(!canto&&!meio&&k%2)r+=`M${x} ${y}h1v1h-1z`}
+  const c=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;
+  return `<div class="qr" role="img" aria-label="QR Code simulado"><svg viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#15140F" fill-rule="evenodd" d="${r}${c(0,0)}${c(22,0)}${c(0,22)}"/></svg><img src="img/selo.png" alt=""></div>`;
+}
 /* Pix copia e cola (BR Code do Banco Central) */
 function crc(s){let c=0xFFFF;for(const h of s){c^=h.charCodeAt()<<8;for(let i=0;i<8;i++)c=(c&0x8000?c<<1^0x1021:c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 function codigoPix(p=CONFIG.pix,v=sinal()){

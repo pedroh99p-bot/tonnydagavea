@@ -1,5 +1,9 @@
 /* Traduções. Chave = texto em português; valor = [inglês, espanhol]. */
 const D={
+'Simulação. Este código não cobra nada.':['Simulation. This code charges nothing.','Simulación. Este código no cobra nada.'],
+'Leia o QR Code ou copie o código.':['Scan the QR code or copy the code.','Lee el código QR o copia el código.'],
+'Copie o código.':['Copy the code.','Copia el código.'],
+'Pague no app do seu banco.':['Pay in your bank app.','Paga en la app de tu banco.'],
 'Cadeirinha conferida antes de subir.':['Harness checked before climbing.','Arnés revisado antes de subir.'],
 'O rosto da Pedra da Gávea':['The face of Pedra da Gávea','El rostro de la Pedra da Gávea'],
 'Suba a Pedra da Gávea com quem conhece o caminho':['Climb Pedra da Gávea with someone who knows the way','Sube la Pedra da Gávea con quien conoce el camino'],
@@ -136,10 +140,8 @@ const D={
 'Total':['Total','Total'],
 'Paga no dia':['Pay on the day','Pagas ese día'],
 'Pague o sinal no Pix':['Pay the deposit via Pix','Paga la señal por Pix'],
-'Demonstração. Este código não cobra nada.':['Demo. This code charges nothing.','Demostración. Este código no cobra nada.'],
 'Copiar':['Copy','Copiar'],
 'Código copiado.':['Code copied.','Código copiado.'],
-'Escolha Pix copia e cola.':['Choose Pix copy and paste.','Elige Pix copiar y pegar.'],
 'Continuar':['Continue','Continuar'],
 'Sinal':['Deposit','Señal'],
 'Voltar ao início':['Back to home','Volver al inicio'],
@@ -228,7 +230,6 @@ const D={
 'Seus dados':['Your details','Tus datos'],
 'Quer contar algo ao Tonny? (opcional)':['Anything Tonny should know? (optional)','¿Algo que contarle a Tonny? (opcional)'],
 'Falar com o Tonny antes de pagar':['Talk to Tonny before paying','Hablar con Tonny antes de pagar'],
-'Copie o código e abra o app do seu banco.':['Copy the code and open your bank app.','Copia el código y abre la app de tu banco.'],
 'Volte aqui e envie o comprovante ao Tonny.':['Come back and send Tonny the receipt.','Vuelve aquí y envía el comprobante a Tonny.'],
 'Segure o código para copiar.':['Hold the code to copy it.','Mantén presionado el código para copiarlo.'],
 'Já paguei':['I’ve paid','Ya pagué'],

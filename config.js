@@ -1,7 +1,7 @@
 /* Tudo o que muda sem mexer no resto do site. */
 const CONFIG={
   whatsapp:'5511994981027', // número do Tonny com DDI e DDD, só dígitos
-  pix:{chave:'+5511994981027',nome:'TONNY DA GAVEA',cidade:'RIO DE JANEIRO'}, // sem chave, a tela do Pix fica em modo demonstração
+  pix:{chave:'',nome:'TONNY DA GAVEA',cidade:'RIO DE JANEIRO'}, // sem chave: QR Code simulado, não cobra nada
   leads:'',               // endereço que recebe o lead por POST (planilha, Supabase, automação)
   sinal:.3,               // parte paga na reserva
   horarios:['8h','9h','10h'],

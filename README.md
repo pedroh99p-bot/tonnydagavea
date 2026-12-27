@@ -23,7 +23,7 @@ Depois abra `http://localhost:8000`. Com `?teste` no endereço, o console confer
 ## Para ligar de verdade (em `config.js`)
 
 1. `whatsapp`: sem número, os botões só mostram um aviso.
-2. `pix.chave`: sem chave, a tela fica em modo demonstração. Com chave, gera o Pix copia e cola com o valor do sinal. O pagamento é conferido pelo comprovante, não automaticamente.
+2. Pix: hoje o QR Code é **simulado** e não cobra nada. O próximo passo é ligar a API de pagamento, que gera o QR real e confirma sozinha. Enquanto isso, `pix.chave` preenchida gera um copia e cola real, conferido pelo comprovante.
 3. `leads`: endereço que recebe nome, WhatsApp, perfil, pacote e UTMs. Sem ele, o lead só chega pela mensagem de WhatsApp.
 
 Este repositório é público: não coloque aqui lista de clientes nem senha.

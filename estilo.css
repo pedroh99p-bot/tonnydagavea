@@ -375,7 +375,7 @@ details p{padding:0 16px 18px 54px;color:var(--muted);font-size:14px;animation:p
 .alt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;font:700 13.5px var(--m);text-decoration:underline;text-underline-offset:4px;margin-top:8px}
 .code{margin-top:0}
 .pixv{text-align:center;padding:18px;border-radius:24px;background:var(--forest);color:var(--cream);margin-bottom:14px}.pixv small{font:700 12px var(--m)}.pixv b{display:block;font:800 54px/1 var(--f)}
-.demo{display:inline-block;margin-bottom:12px;padding:5px 12px;border-radius:99px;background:var(--red);color:#fff;font:700 12px var(--m)}
+.qr{position:relative;width:196px;height:196px;margin:12px auto 10px;padding:13px;border-radius:22px;background:#fff}.qr svg{width:100%;height:100%;display:block}.qr img{position:absolute;inset:0;margin:auto;width:52px;height:52px}
 #cfg .btn[aria-disabled=true]{background:var(--line);color:var(--muted);box-shadow:none}
 
 .cb h2+:not(.help){margin-top:12px}
