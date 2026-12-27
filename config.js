@@ -21,7 +21,7 @@ const TOURS={
 /* Transfer: por carro de até 4 pessoas, por trecho. */
 const TRANSFER={nao:{t:'Vou por conta',i:'ok',v:0},hotel:{t:'Hotel ou hostel',i:'car',v:90},aero:{t:'Aeroporto',i:'plane',v:180}};
 const EXTRAS={
-  drone:{t:'Vídeo de drone',d:'Seu dia filmado do alto',v:150,i:'drone',img:'img/p_topo360.jpg'},
+  drone:{t:'Vídeo de drone',d:'Seu dia filmado do alto',v:150,i:'drone',img:'img/t_drone.jpg'},
   fotos:{t:'Fotos do passeio',d:'Fotos tratadas no seu celular',v:60,i:'cam',img:'img/laje.jpg'},
 };
 /* Tonny em ação: vídeo tem v e img (capa); foto tem só img. */

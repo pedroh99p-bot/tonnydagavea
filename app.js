@@ -4,6 +4,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const brl=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const guarda=(k,v)=>{try{localStorage[k]=v}catch{}};
+const PC=matchMedia('(min-width:1000px)');
+PC.addEventListener('change',()=>$('#cfg').classList.contains('on')&&$('#cb').dataset.k!=='ok'&&draw());
 let lang='pt';
 
 /* ---------- pedido ---------- */
@@ -62,27 +65,32 @@ function indicado(){
 }
 
 /* ---------- idiomas (textos.js: chave = texto em português) ---------- */
+const TX=typeof D==='undefined'?{}:D; // sem o arquivo de traduções, o site segue em português
 function translate(root=document.body){
   const i=lang==='en'?0:1, w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   for(let n;(n=w.nextNode());){
-    n._pt??=n.nodeValue; const k=n._pt.trim(), t=D[k];
+    n._pt??=n.nodeValue; const k=n._pt.trim(), t=TX[k];
     n.nodeValue = lang!=='pt'&&t ? n._pt.replace(k,t[i]) : n._pt;
   }
-  root.querySelectorAll?.('[placeholder]').forEach(e=>{e.dataset.pt??=e.placeholder;e.placeholder=lang==='pt'?e.dataset.pt:D[e.dataset.pt]?.[i]??e.dataset.pt});
+  root.querySelectorAll?.('[placeholder]').forEach(e=>{e.dataset.pt??=e.placeholder;e.placeholder=lang==='pt'?e.dataset.pt:TX[e.dataset.pt]?.[i]??e.dataset.pt});
   document.documentElement.lang={pt:'pt-BR',en:'en',es:'es'}[lang];
 }
-$$('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;$$('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b));translate()});
+function idioma(l){lang=l;$$('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lang===l));translate()}
+$$('[data-lang]').forEach(b=>b.onclick=()=>{idioma(b.dataset.lang);guarda('idioma',lang)});
 
 /* ---------- tema, vídeo, faixa, bordas ---------- */
-$('#theme').onclick=()=>{const h=document.documentElement,d=h.dataset.theme!=='dark';d?h.dataset.theme='dark':delete h.dataset.theme;$('#theme use').setAttribute('href',d?'#sun':'#moon')};
+const icTema=()=>$('#theme use').setAttribute('href',document.documentElement.dataset.theme==='dark'?'#sun':'#moon');
+$('#theme').onclick=()=>{const h=document.documentElement,d=h.dataset.theme!=='dark';d?h.dataset.theme='dark':delete h.dataset.theme;guarda('tema',d?'dark':'');icTema()};icTema();
+$('#cur').addEventListener('animationend',e=>['abre','some'].includes(e.animationName)&&document.documentElement.classList.remove('intro'));
 const hv=$('.hero video');
+matchMedia('(min-width:700px)').addEventListener('change',e=>{hv.poster=e.matches?'img/p_hero_pc.jpg':'img/p_hero.jpg';[hv,$('.bgv')].forEach(v=>v.load());hv.play().catch(()=>{})});
 $('#pause').onclick=()=>{hv.paused?hv.play():hv.pause();$('#pause use').setAttribute('href',hv.paused?'#play':'#pause')};
-$('#tape').innerHTML=[['peak','130 subidas em 2026'],['helmet','Capacete'],['carab','Cadeirinha'],['rope','Corda'],['shield','Bombeiro civil'],['leafi','Mata Atlântica']].map(([i,t])=>`<span>${ic(i)}${t}</span>`).join('').repeat(4);
+$('#tape').innerHTML=[['peak','130 subidas em 2026'],['helmet','Capacete'],['carab','Cadeirinha'],['rope','Corda'],['shield','Bombeiro civil'],['leafi','Mata Atlântica']].map(([i,t])=>`<span>${ic(i)}${t}</span>`).join('').repeat(6);
 $$('.edge').forEach((s,n)=>{ // copa das árvores, desenhada por código
   let d='M0 64V40',x=0,k=n+3;
-  while(x<480){k=(k*37+11)%97;const r=16+k%22,y=26+k%18;d+=` Q${x+r/2} ${y-22} ${x+r} ${y}`;x+=r}
-  s.setAttribute('viewBox','0 0 480 64');s.setAttribute('preserveAspectRatio','none');
-  s.innerHTML=`<path d="${d} L480 64Z" style="fill:${s.dataset.fill}"/>`;
+  while(x<2600){k=(k*37+11)%97;const r=16+k%22,y=26+k%18;d+=` Q${x+r/2} ${y-22} ${x+r} ${y}`;x+=r}
+  s.setAttribute('viewBox','0 0 2600 64');s.setAttribute('preserveAspectRatio','xMidYMax slice');
+  s.innerHTML=`<path d="${d} L2600 64Z" style="fill:${s.dataset.fill}"/>`;
 });
 
 /* ---------- blocos da página ---------- */
@@ -90,8 +98,8 @@ $('#catalog').innerHTML=Object.entries(TOURS).filter(([,t])=>!t.main).map(([id,t
 $('#teaser').innerHTML=QUIZ[0].o.map(([i,t],v)=>`<button class="tile" data-quiz="exp:${v}">${ic(i)}<span>${t}</span></button>`).join('');
 $('#acao').innerHTML=ACAO.map(a=>`<div class="clip">${a.v?`<video src="${a.v}" poster="${a.img}" preload="none" muted loop playsinline></video>`:`<img src="${a.img}" alt="Tonny com um cliente" loading="lazy">`}<p>${a.t}</p></div>`).join('');
 function extras(){
-  const x=(id,i,t,d,v,on,img)=>`<button class="x" data-x="${id}" aria-pressed="${on}"><span class="th"${img&&!on?` style="background-image:url(${img})"`:''}>${on?ic('ok'):img?'':ic(i)}</span><div class="xt"><b>${t}</b><span>${d}</span></div><em>+${v}</em></button>`;
-  $('#extras').innerHTML=x('transfer','car','Transfer','Do hotel, hostel ou aeroporto',brl(TRANSFER.hotel.v),S.transfer!=='nao')
+  const x=(id,i,t,d,v,on,img)=>`<button class="x" data-x="${id}" aria-pressed="${on}"><span class="th"${img?` style="background-image:url(${img})"`:''}>${img?'':ic(i)}</span><div class="xt"><b>${t}</b><span>${d}</span></div><em>+${v}</em></button>`;
+  $('#extras').innerHTML=x('transfer','car','Transfer',S.legs>1?'Ida e volta, do hotel ou aeroporto':'Só ida, do hotel ou aeroporto',brl(transferV(S.transfer==='nao'?'hotel':S.transfer)),S.transfer!=='nao')
    +Object.entries(EXTRAS).map(([k,e])=>x(k,e.i,e.t,e.d,brl(e.v),S[k],e.img)).join('');
   $$('#extras [data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;if(k==='transfer')S.transfer=S.transfer==='nao'?'hotel':'nao';else S[k]=!S[k];save();extras();track('extra',{extra:k})});
   translate($('#extras'));
@@ -99,7 +107,7 @@ function extras(){
 
 /* ---------- rolagem ---------- */
 function countUp(el){const to=+el.dataset.count,t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/1400);el.textContent=Math.round(to*(1-(1-p)**3)).toLocaleString('pt-BR');p<1&&requestAnimationFrame(f)};requestAnimationFrame(f)}
-const rv=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');rv.unobserve(e.target);if(e.target.id==='stage'&&!calm)e.target.querySelectorAll('[data-count]').forEach(countUp)}),{threshold:.12});
+const rv=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');rv.unobserve(e.target);if(e.target.id==='stage')e.target.querySelectorAll('[data-count]').forEach(countUp)}),{threshold:.12});
 $$('.rv,#stage').forEach(e=>rv.observe(e));
 const vio=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.25});
 $$('video').forEach(v=>v!==hv&&vio.observe(v));
@@ -109,12 +117,16 @@ function onScroll(){
   let t=0;$$('section[data-tab]').forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.5)t=+s.dataset.tab});
   if(t!==tab)setTab(t);
   const p=$('#path').getBoundingClientRect(), q=Math.min(1,Math.max(0,(innerHeight*.55-p.top)/p.height));
-  $('#walker').style.top=q*p.height+'px';
+  const r=$('#rota'), pt=r.getPointAtLength(q*r.getTotalLength()), sv=r.closest('svg'); // a botinha anda em cima da trilha
+  $('#walker').style.cssText=`top:${pt.y/1000*p.height}px;left:${sv.getBoundingClientRect().left-p.left+pt.x/32*sv.clientWidth}px`;
+  $('#feito').style.clipPath=`inset(-20px -40px ${100-pt.y/10}% -40px)`;
+  let s;$$('.nav button').forEach(b=>{if($(b.dataset.go).getBoundingClientRect().top<innerHeight*.45)s=b});
+  $$('.nav button').forEach(b=>b.setAttribute('aria-current',b===s));
   const past=scrollY>innerHeight*1.55; // depois da segunda seção
-  $('#buddy').classList.toggle('off',!past);
+  $('#buddy').classList.toggle('off',!past||t===3&&!PC.matches); // nas dúvidas do celular ele taparia as respostas
   if(past&&!$('#buddy').dataset.t)$('#buddy').dataset.t=setTimeout(()=>$('#buddy').classList.add('mini'),3500);
 }
-addEventListener('scroll',onScroll,{passive:true});
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
 $$('[data-go]').forEach(b=>b.onclick=()=>$(b.dataset.go).scrollIntoView());
 
 /* ---------- aviso e WhatsApp ---------- */
@@ -159,7 +171,6 @@ $('#shade').onclick=()=>sheet(false);$('[data-close]').onclick=()=>sheet(false);
 /* ---------- cortina com a logo ---------- */
 let visto=false;
 async function cortina(e,texto,meio){
-  if(calm)return meio();
   const c=$('#cur'),b=e?.currentTarget?.getBoundingClientRect?.(),a=$('#app').getBoundingClientRect();
   c.style.setProperty('--x',(b?b.left+b.width/2-a.left:a.width/2)+'px');c.style.setProperty('--y',(b?b.top+b.height/2:innerHeight*.9)+'px');
   $('#curt').textContent=texto;translate(c);
@@ -177,12 +188,12 @@ const dataTxt=()=>new Date(S.day+'T12:00').toLocaleDateString(LOC[lang],{weekday
 let q=0, mes=0, pix=false, trocouContato=false;
 const head=(h,help)=>`<h2>${h}</h2>${help?`<p class="help">${help}</p>`:''}`;
 const pr=on=>`aria-pressed="${!!on}"`;
-const contato=()=>`<div class="field" id="fn">${ic('one')}<input data-in="name" autocomplete="given-name" placeholder="Seu nome" aria-label="Seu nome"></div>
-  <div class="field" id="ft">${ic('zap','color:#1FA855;--duo:#25D366')}<input data-in="tel" type="tel" autocomplete="tel" placeholder="WhatsApp com DDD" aria-label="WhatsApp com DDD"></div><p class="err" id="err" role="alert"></p>`;
+const contato=()=>`<div class="duo"><div class="field" id="fn">${ic('one')}<input data-in="name" autocomplete="given-name" placeholder="Seu nome" aria-label="Seu nome"></div>
+  <div class="field" id="ft">${ic('zap','color:#1FA855;--duo:#25D366')}<input data-in="tel" type="tel" autocomplete="tel" placeholder="WhatsApp com DDD" aria-label="WhatsApp com DDD"></div></div><p class="err" id="err" role="alert"></p>`;
 
 const TELA={
-passeio:()=>head('Para onde vamos?','Toque em um. O pacote aparece em cima.')
-  +`<div class="g3">${Object.entries(TOURS).map(([id,t])=>`<button class="tc ${S.tour===id?'on':''}" data-tour="${id}" ${pr(S.tour===id)}><img src="${t.img}" alt=""><span>${t.t}</span><small>${brl(t.tiers.at(-1))}</small></button>`).join('')}
+passeio:()=>head('Para onde vamos?',PC.matches?'Escolha um. O pacote vai se montando ao lado.':'Toque em um. O pacote aparece em cima.')
+  +`<div class="g3 rotas">${Object.entries(TOURS).map(([id,t])=>`<button class="tc ${S.tour===id?'on':''}" data-tour="${id}" ${pr(S.tour===id)}><img src="${t.img}" alt=""><span>${t.t}</span><small>${brl(t.tiers.at(-1))}</small></button>`).join('')}
    <button class="tc help2" id="ajuda"><span class="ava"></span><div><span>Me ajuda a escolher</span><small>4 perguntas rápidas</small></div></button></div><p class="fine">Menor valor por pessoa. O total certo aparece embaixo.</p>`,
 
 perfil(){
@@ -194,11 +205,11 @@ perfil(){
   }
   const bar=(t,n)=>`<div class="meter"><em>${t}</em>${[1,2,3].map(i=>`<b class="${i<=n?'f':''}" style="animation-delay:${i*.12}s"></b>`).join('')}</div>`;
   const id=indicado(), puxada=S.tour==='gavea'&&nivel()===0, troca=!S.tour||puxada, r=TOURS[troca?id:S.tour];
-  return `<div class="par"><small>Seu perfil</small><h2>${TITULO[nivel()]}</h2>${bar('Trilha',S.exp+1)}${bar('Fôlego',S.corpo+1)}${bar('Altura',3-S.medo)}
+  return `<div class="cols"><div class="par"><small>Seu perfil</small><h2>${TITULO[nivel()]}</h2>${bar('Trilha',S.exp+1)}${bar('Fôlego',S.corpo+1)}${bar('Altura',3-S.medo)}
     <ul>${['exp','corpo','medo','alvo'].map(k=>PREPARO[k][S[k]]).filter(Boolean).map(t=>`<li>${ic('ok')}<span>${t}</span></li>`).join('')}</ul></div>
-   <div class="rec"><img src="${r.img}" alt=""><div><small>${puxada?'A Gávea é puxada para começar. Combina mais:':'Combina com você'}</small><b>${r.t}</b>${puxada?`<button data-tour="${id}">Trocar por este</button>`:''}</div></div>
+   <div><div class="rec"><img src="${r.img}" alt=""><div><small>${puxada?'A Gávea é puxada para começar. Combina mais:':'Combina com você'}</small><b>${r.t}</b>${puxada?`<button data-tour="${id}">Trocar por este</button>`:''}</div></div>
    <div class="lb">Quer deixar seu contato?</div><p class="help">O perfil vai junto com o pedido. Pode preencher no fim.</p>${contato()}
-   <button class="alt" id="refazer">Refazer perguntas</button>`;
+   <button class="alt" id="refazer">Refazer perguntas</button></div></div>`;
 },
 grupo(){
   const t=TOURS[S.tour], m=(p,i,n,d,v)=>`<button class="md ${S.priv===p?'on':''}" data-priv="${p}" ${pr(S.priv===p)}>${ic(i)}<div><b>${n}</b><small>${d}</small></div><strong>${brl(v)}</strong></button>`;
@@ -217,15 +228,15 @@ data(){
   const h=new Date(), m=new Date(h.getFullYear(),h.getMonth()+mes,1), fim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
   let c=['D','S','T','Q','Q','S','S'].map(d=>`<s>${d}</s>`).join('')+'<span></span>'.repeat(m.getDay());
   for(let d=1;d<=fim;d++){const k=iso(new Date(m.getFullYear(),m.getMonth(),d));c+=`<button data-day="${k}" ${pr(S.day===k)} ${k<=HOJE||CONFIG.bloqueados.includes(k)?'disabled':''}>${d}</button>`}
-  return head('Que dia?')+`<div class="calh"><button data-mes="-1" aria-label="Mês anterior" ${mes?'':'disabled'}>${ic('back')}</button><h3>${m.toLocaleDateString(LOC[lang],{month:'long',year:'numeric'})}</h3><button data-mes="1" aria-label="Próximo mês" ${mes>4?'disabled':''}>${ic('back')}</button></div><div class="cal">${c}</div>`
-   +`<div class="lb">Que horas?</div><div class="hrs">${CONFIG.horarios.map(x=>`<button data-hour="${x}" ${pr(S.hour===x)}>${x}</button>`).join('')}</div><p class="fine">O Tonny olha a agenda e o tempo antes de confirmar.</p>`;
+  return head('Que dia?')+`<div class="cols"><div><div class="calh"><button data-mes="-1" aria-label="Mês anterior" ${mes?'':'disabled'}>${ic('back')}</button><h3>${m.toLocaleDateString(LOC[lang],{month:'long',year:'numeric'})}</h3><button data-mes="1" aria-label="Próximo mês" ${mes>4?'disabled':''}>${ic('back')}</button></div><div class="cal">${c}</div></div>`
+   +`<div><div class="lb">Que horas?</div><div class="hrs">${CONFIG.horarios.map(x=>`<button data-hour="${x}" ${pr(S.hour===x)}>${x}</button>`).join('')}</div><p class="fine">O Tonny olha a agenda e o tempo antes de confirmar.</p></div></div>`;
 },
 pedido(){
   if(pix){const cod=codigoPix();return head('Pague o sinal no Pix')
-    +`<div class="pixv"><small>Sinal</small><b>${brl(sinal())}</b>${CONFIG.pix.chave?'':qrSimulado()+'<small>Simulação. Este código não cobra nada.</small>'}</div><div class="code"><span>${esc(cod)}</span><button id="copy">Copiar</button></div>`
-    +`<ul class="ol"><li><b>1</b><span>${CONFIG.pix.chave?'Copie o código.':'Leia o QR Code ou copie o código.'}</span></li><li><b>2</b><span>Pague no app do seu banco.</span></li><li><b>3</b><span>Volte aqui e envie o comprovante ao Tonny.</span></li></ul>`}
-  return head('Seu pacote','Confira. Toque em trocar para mudar algo.')
-   +`<div class="sum">${items().map(x=>`<div>${ic(x.i)}<span class="tx"><span>${x.t}</span>${x.d?`<span class="d">${x.d}</span>`:''}</span><strong>${brl(x.v)}</strong><button data-ir="${x.go}">trocar</button></div>`).join('')}
+    +`<div class="cols"><div class="pixv"><small>Sinal</small><b>${brl(sinal())}</b>${CONFIG.pix.chave?'':qrSimulado()+'<small>Simulação. Este código não cobra nada.</small>'}</div><div><div class="code"><span>${esc(cod)}</span><button id="copy">Copiar</button></div>`
+    +`<ul class="ol"><li><b>1</b><span>${CONFIG.pix.chave?'Copie o código.':'Leia o QR Code ou copie o código.'}</span></li><li><b>2</b><span>Pague no app do seu banco.</span></li><li><b>3</b><span>Volte aqui e envie o comprovante ao Tonny.</span></li></ul></div></div>`}
+  return head(PC.matches?'Reserve sua data':'Seu pacote',PC.matches?'Confira o pacote ao lado e deixe seus dados.':'Confira. Toque em trocar para mudar algo.')
+   +`<div class="sum rev">${items().map(x=>`<div>${ic(x.i)}<span class="tx"><span>${x.t}</span>${x.d?`<span class="d">${x.d}</span>`:''}</span><strong>${brl(x.v)}</strong><button data-ir="${x.go}">trocar</button></div>`).join('')}
      <div>${ic('cal')}<span class="tx">${dataTxt()} · ${S.hour}</span><button data-ir="data">trocar</button></div>
      <div><span class="tx">Total</span><strong style="font:800 28px var(--f)">${brl(total())}</strong></div></div>`
    +`<div class="split"><div><small>Paga agora</small><b>${brl(sinal())}</b></div><div><small>Paga no dia</small><b>${brl(Math.round((total()-sinal())*100)/100)}</b></div></div>`
@@ -269,6 +280,12 @@ function previa(){
   if(ks.some(k=>!antes.includes(k)))$('#pvc').scrollLeft=1e4;
   antes=ks;
   const p=passo();
+  // no computador, a comanda ao lado mostra item por item
+  $('#nota').innerHTML=`<h3>Seu pacote</h3>${items().map(x=>`<button data-ir="${x.go}">${ic(x.i)}<span class="tx"><span>${x.t}</span>${x.d?`<span class="d">${x.d}</span>`:''}</span><strong>${brl(x.v)}</strong><u>trocar</u></button>`).join('')||'<p>O que você escolher aparece aqui.</p>'}`
+   +(quizOk()?`<button data-ir="perfil">${ic('boot')}<span class="tx">${TITULO[nivel()]}</span><u>trocar</u></button>`:'')
+   +(S.day?`<button data-ir="data">${ic('cal')}<span class="tx">${dataTxt()} · ${S.hour}</span><u>trocar</u></button>`:'')
+   +(t?`<div><span>Total</span><strong>${brl(total())}</strong></div>`:'');
+  $('#nota').classList.toggle('conf',p==='pedido'&&!pix);
   $('#pv').className='pv'+(p==='perfil'||p==='pedido'?' no':p==='data'||p==='extras'?' sm':'');
 }
 const pula=i=>PASSOS[i]?.[0]==='perfil'&&TOURS[S.tour]?.mar; // barco não precisa do perfil de trilha
@@ -279,15 +296,17 @@ function draw(back){
   $('#prog').innerHTML=PASSOS.map(([k,t],n)=>`<button data-ir="${k}" class="${n<S.step?'done':n===S.step?'now':''}" ${n>S.max||!S.tour&&n>1?'disabled':''} ${n===S.step?'aria-current="step"':''}>${t}</button>`).join('');
   previa();
   const cb=$('#cb'),y=cb.scrollTop,p=passo(),key=p+(p==='perfil'?q:'')+(pix?'pix':''),same=cb.dataset.k===key;
+  // quem usa teclado não perde o lugar quando a tela é redesenhada
+  const f=cb.contains(document.activeElement)&&document.activeElement, sel=f&&[...f.attributes].filter(a=>a.name.startsWith('data-')&&a.name!=='data-pt').map(a=>`[${a.name}="${a.value}"]`).join('');
   cb.dataset.k=key;cb.classList.toggle('back',!!back);cb.innerHTML=TELA[p]();
   if(same){[...cb.children].forEach(e=>e.style.animation='none');cb.scrollTop=y}
   else{cb.scrollTop=0;track('etapa',{passo:key,passeio:S.tour})}
   const on=(sel,fn)=>$$('#cfg '+sel).forEach(b=>b.onclick=()=>fn(b.dataset,b));
-  $$('#cb [data-in]').forEach(e=>{e.value=S[e.dataset.in];e.oninput=()=>{S[e.dataset.in]=e.value;save()}});
+  $$('#cb [data-in]').forEach(e=>{e.value=S[e.dataset.in];e.oninput=()=>{S[e.dataset.in]=e.value;save()};if(e.tagName==='INPUT')e.onkeydown=k=>k.key==='Enter'&&next()});
   on('[data-ir]',d=>ir(d.ir));
   on('[data-tour]',d=>{if(S.tour!==d.tour)track('escolher_passeio',{passeio:d.tour});S.tour=d.tour;draw()});
   on('#ajuda',()=>{S.tour='';ir('perfil')});
-  on('[data-q1]',async d=>{S[QUIZ[q].k]=+d.q1;const de=q;draw();await wait(calm?0:300);if(passo()==='perfil'&&q===de){q++;if(q===QUIZ.length)track('perfil',{titulo:TITULO[nivel()]});draw()}});
+  on('[data-q1]',async d=>{S[QUIZ[q].k]=+d.q1;const de=q;draw();await wait(300);if(passo()==='perfil'&&q===de){q++;if(q===QUIZ.length)track('perfil',{titulo:TITULO[nivel()]});draw()}});
   on('#refazer',()=>{QUIZ.forEach(x=>S[x.k]=null);q=0;draw(true)});
   on('[data-n]',d=>{S.n=Math.min(12,Math.max(1,S.n+ +d.n));draw()});
   on('[data-priv]',d=>{S.priv=d.priv==='true';draw()});
@@ -301,6 +320,7 @@ function draw(back){
   on('#antes',()=>{if(valida()){lead('conversa');zap(mensagem(),'antes_de_pagar')}});
   on('#copy',()=>{navigator.clipboard?.writeText(codigoPix()).then(()=>toast('Código copiado.'),()=>toast('Segure o código para copiar.'))});
   if($('#optin'))$('#optin').onchange=e=>{S.opt=e.target.checked;save()};
+  if(f)(same&&sel&&cb.querySelector(sel)||cb).focus({preventScroll:true});
   const quiz=p==='perfil'&&q<QUIZ.length, fim=p==='pedido';
   $('#clabel').innerHTML=fim||!S.tour?`<span>${fim?'Sinal':'Total'}</span>`:`<span>Total</span> · ${S.n} <span>${S.n>1?'pessoas':'pessoa'}</span>`;
   $('#total').textContent=S.tour?brl(fim?sinal():total()):'R$ –';
@@ -333,7 +353,7 @@ function pronto(){
   track('pix_informado',{sinal:sinal()});
   $('#cf').style.display=$('#prog').style.display='none';$('#cback').style.visibility='hidden';
   $('#cb').dataset.k='ok';
-  $('#cb').innerHTML=`<div class="done"><div class="seal">${ic('ok')}</div><h2>Falta só enviar</h2><p class="help" style="justify-content:center">${dataTxt()} · ${S.hour} · ${brl(sinal())}</p><p class="lead">Mande o pacote e o comprovante ao Tonny. Ele confirma a data no WhatsApp.</p><button class="btn" style="margin-top:24px" id="env">${ic('zap')}<span>Enviar no WhatsApp</span></button><button class="alt" id="fim"><span>Voltar ao início</span></button></div>`;
+  $('#cb').innerHTML=`<div class="pronto"><div class="seal">${ic('ok')}</div><h2>Falta só enviar</h2><p class="help" style="justify-content:center">${dataTxt()} · ${S.hour} · ${brl(sinal())}</p><p class="lead">Mande o pacote e o comprovante ao Tonny. Ele confirma a data no WhatsApp.</p><button class="btn" style="margin-top:24px" id="env">${ic('zap')}<span>Enviar no WhatsApp</span></button><button class="alt" id="fim"><span>Voltar ao início</span></button></div>`;
   translate($('#cb'));
   $('#env').onclick=()=>zap(mensagem(),'pedido');
   $('#fim').onclick=e=>{const {name,tel,exp,corpo,medo,alvo}=S;Object.assign(S,NOVO,{name,tel,exp,corpo,medo,alvo,max:0});pix=false;save();fechar(e)};
@@ -369,7 +389,12 @@ $('#cback').onclick=e=>{
 };
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;$('#sheet').classList.contains('on')?sheet(false):$('#cfg').classList.contains('on')&&sair()});
 
-extras();onScroll();track('ver_pagina');
+extras();onScroll();
+try{
+  const l=localStorage.idioma||(navigator.language||'pt').slice(0,2);
+  if(l!=='pt')idioma(l==='es'?'es':'en'); // turista já abre no idioma dele
+}catch{}
+track('ver_pagina');
 
 /* autoteste: ?teste na URL */
 if(location.search.includes('teste')){

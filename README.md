@@ -1,6 +1,6 @@
 # Tonny da Gávea
 
-Site do guia Tonny da Gávea: página de venda e montador de pacote (passeio, perfil de trilha, grupo, transfer, drone, fotos, data e sinal no Pix). Celular primeiro, em português, inglês e espanhol, com modo claro e escuro.
+Site do guia Tonny da Gávea: página de venda e montador de pacote (passeio, perfil de trilha, grupo, transfer, drone, fotos, data e sinal no Pix). Versões próprias para celular, tablet e computador, em português, inglês e espanhol, com modo claro e escuro. Em aparelhos com "Reduzir movimento" ligado, as transições viram fade.
 
 É um site estático, sem instalação. Para ver no computador:
 
@@ -25,6 +25,8 @@ Depois abra `http://localhost:8000`. Com `?teste` no endereço, o console confer
 1. `whatsapp`: sem número, os botões só mostram um aviso.
 2. Pix: hoje o QR Code é **simulado** e não cobra nada. O próximo passo é ligar a API de pagamento, que gera o QR real e confirma sozinha. Enquanto isso, `pix.chave` preenchida gera um copia e cola real, conferido pelo comprovante.
 3. `leads`: endereço que recebe nome, WhatsApp, perfil, pacote e UTMs. Sem ele, o lead só chega pela mensagem de WhatsApp.
+
+4. `og:image` em `index.html`: a imagem que aparece ao mandar o link no WhatsApp. Aponta para este repositório; troque pelo domínio final se o repositório virar privado.
 
 Este repositório é público: não coloque aqui lista de clientes nem senha.
 

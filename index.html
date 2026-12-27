@@ -7,11 +7,22 @@
 <meta name="description" content="Suba a Pedra da Gávea com o guia Tonny, bombeiro civil com cerca de 1.500 subidas em 10 anos. Monte seu pacote: trilha, transfer, drone e fotos.">
 <meta name="theme-color" content="#132B1E">
 <meta property="og:title" content="Suba a Pedra da Gávea com o Tonny">
+<meta property="og:type" content="website">
+<!-- endereço completo: o WhatsApp só mostra a imagem assim -->
+<meta property="og:image" content="https://raw.githubusercontent.com/pedroh99p-bot/tonnydagavea/main/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:description" content="Monte seu passeio no Rio: trilha, transfer, drone e fotos.">
 <link rel="icon" href="img/selo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
+<script>
+// antes de desenhar a página: tema guardado e abertura com a logo, uma vez por visita
+try{
+  if(localStorage.tema==='dark')document.documentElement.dataset.theme='dark';
+  if(!sessionStorage.abriu){sessionStorage.abriu=1;document.documentElement.classList.add('intro')}
+}catch{}
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -56,27 +67,36 @@
 <div id="app">
 <header class="top glass">
   <a class="brand" href="#inicio" style="color:inherit;text-decoration:none"><img src="img/selo.png" alt="Tonny da Gávea"><b>Tonny<br>da Gávea</b></a>
+  <nav class="nav" aria-label="Seções">
+    <button data-go="#guia">O guia</button>
+    <button data-go="#passeios">Passeios</button>
+    <button data-go="#trilha">A trilha</button>
+    <button data-go="#duvidas">Dúvidas</button>
+  </nav>
   <div class="tools">
     <button class="flag" data-lang="pt" aria-label="Português" aria-pressed="true"><svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#159447"/><path d="M12 4l9 8-9 8-9-8z" fill="#FFCC29"/><circle cx="12" cy="12" r="4" fill="#1F3A8A"/></svg></button>
     <button class="flag" data-lang="en" aria-label="English" aria-pressed="false"><svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#fff"/><path d="M0 1.800h24M0 9h24M0 16h24M0 23h24" stroke="#C0283D" stroke-width="3.600"/><rect width="13" height="12" fill="#27346B"/><path d="M3 3h.1M7 3h.1M10 3h.1M5 6h.1M9 6h.1M3 9h.1M7 9h.1M10 9h.1" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/></svg></button>
     <button class="flag" data-lang="es" aria-label="Español" aria-pressed="false"><svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#C60B1E"/><rect y="6" width="24" height="12" fill="#FFC400"/></svg></button>
     <button class="round" id="theme" aria-label="Modo escuro"><svg class="i"><use href="#moon"/></svg></button>
+    <button class="round pc-only" data-zap aria-label="WhatsApp"><svg class="i" style="color:#1FA855;--duo:#25D366"><use href="#zap"/></svg></button>
+    <button class="btn pc-only" data-book><span>Reservar</span></button>
   </div>
 </header>
 
 <section class="hero" id="inicio" data-tab="0">
-  <video src="img/hero.mp4" poster="img/p_hero.jpg" autoplay muted loop playsinline></video>
+  <video poster="img/p_hero.jpg" autoplay muted loop playsinline><source src="img/hero_pc.mp4" media="(min-width:700px)"><source src="img/hero.mp4"></video>
+  <script>if(matchMedia('(min-width:700px)').matches)document.querySelector('.hero video').poster='img/p_hero_pc.jpg'</script>
   <button class="pause" id="pause" aria-label="Pausar vídeo"><svg class="i"><use href="#pause"/></svg></button>
-  <span class="chip"><svg class="i"><use href="#pin"/></svg><span>O rosto da Pedra da Gávea</span></span>
+  <span class="chip"><svg class="i"><use href="#pin"/></svg><span class="mob-only">O rosto da Pedra da Gávea</span><span class="pc-only">No topo da Pedra da Gávea</span></span>
   <h1><span>Suba a Pedra da Gávea com quem conhece o caminho</span></h1>
   <p>Guia Tonny, bombeiro civil. Cerca de 1.500 subidas em 10 anos.</p>
-  <button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span><span>Escolher minha data</span><small><span>sinal de 30% no Pix</span></small></span></button>
+  <button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span><span>Montar meu pacote</span><small><span>sinal de 30% no Pix</span></small></span></button>
   <button class="link" data-quiz="medo:2"><svg class="i"><use href="#heart"/></svg><span>Tenho medo de altura</span></button>
 </section>
 
 <div class="tape" aria-hidden="true"><div id="tape"></div></div>
 
-<section class="sec who" data-tab="0">
+<section class="sec who" id="guia" data-tab="0">
   <div class="rv"><span class="eyebrow" style="color:#FF6B7F"><svg class="i"><use href="#shield"/></svg><span>Seu guia</span></span><h2>Quem sobe com você é o Tonny</h2></div>
   <div class="stage" id="stage">
     <div class="word" aria-hidden="true">Tonny</div>
@@ -106,10 +126,11 @@
 </section>
 
 <svg class="edge" data-fill="var(--forest-d)"></svg>
-<section class="sec trail">
+<section class="sec trail" id="trilha">
   <div class="rv"><span class="eyebrow" style="color:#A9D18E"><svg class="i" style="--duo:#A9D18E"><use href="#leafi"/></svg><span>O dia na Gávea</span></span><h2>Da mata até o topo</h2><p class="lead">Role a tela e veja o caminho, na ordem em que você vai passar.</p></div>
   <div class="path" id="path">
-    <svg preserveAspectRatio="none" viewBox="0 0 32 1000"><path d="M16 0C36 90-4 180 16 270S36 450 16 540-4 720 16 800 30 950 16 1000" fill="none" stroke="#f5ede040" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    <svg preserveAspectRatio="none" viewBox="0 0 32 1000"><path id="rota" d="M16 0C36 90-4 180 16 270S36 450 16 540-4 720 16 800 30 950 16 1000" fill="none" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    <svg class="feito" id="feito" preserveAspectRatio="none" viewBox="0 0 32 1000"><use href="#rota"/></svg>
     <span class="walker" id="walker"><svg class="i"><use href="#boot"/></svg></span>
     <article class="stop rv"><div class="m"><video src="img/mata.mp4" poster="img/p_mata.jpg" preload="none" muted loop playsinline></video><span class="num"><svg class="i"><use href="#leafi"/></svg><span>1 · Mata</span></span></div><div class="tx"><h3>Começa na sombra</h3><p>Subida dentro da floresta, com o sol passando entre as árvores.</p></div></article>
     <article class="stop rv"><div class="m"><video src="img/tatu.mp4" poster="img/p_tatu.jpg" preload="none" muted loop playsinline></video><span class="num"><svg class="i"><use href="#paw"/></svg><span>2 · Bichos</span></span></div><div class="tx"><h3>Quem mora ali</h3><p>Dá para cruzar com um tatu. Pode olhar e filmar, sem tocar.</p></div></article>
@@ -120,17 +141,17 @@
 
 <svg class="edge" data-fill="var(--bg2)"></svg>
 <section class="sec act">
-  <div class="rv"><span class="eyebrow"><svg class="i"><use href="#carab"/></svg><span>Tonny em ação</span></span><h2>Ele vai do seu lado</h2><p class="lead">Subidas de verdade. Arraste para o lado.</p></div>
+  <div class="rv"><span class="eyebrow"><svg class="i"><use href="#carab"/></svg><span>Tonny em ação</span></span><h2>Ele vai do seu lado</h2><p class="lead">Subidas de verdade, com clientes de verdade.</p></div>
   <div class="rail rv" id="acao"></div>
 </section>
 
-<section class="sec">
+<section class="sec more">
   <div class="rv"><span class="eyebrow"><svg class="i"><use href="#car"/></svg><span>Extras</span></span><h2>Deixe o dia completo</h2><p class="lead">Toque para somar ao seu pacote.</p></div>
   <div class="xs rv" id="extras"></div>
   <button class="btn rv" style="margin-top:22px" data-book><svg class="i"><use href="#cal"/></svg><span>Montar meu pacote</span></button>
 </section>
 
-<section class="sec" id="duvidas" data-tab="3">
+<section class="sec faq" id="duvidas" data-tab="3">
   <div class="rv"><span class="eyebrow"><svg class="i"><use href="#ask"/></svg><span>Dúvidas</span></span><h2>Perguntas de quem nunca foi</h2></div>
   <div class="rv">
     <details><summary><svg class="i"><use href="#boot"/></svg><span>Preciso ter experiência?</span></summary><p>É uma trilha puxada. Quem está parado há muito tempo deve conversar com o Tonny antes.</p></details>
@@ -142,7 +163,7 @@
   </div>
 </section>
 
-<section class="sec" style="padding-top:10px">
+<section class="sec bag" style="padding-top:10px">
   <div class="rv"><span class="eyebrow"><svg class="i"><use href="#boot"/></svg><span>Antes de sair de casa</span></span><h2>Monte sua mochila</h2><p class="lead">Toque no que você já separou.</p></div>
   <div class="pack rv" id="pack">
     <button class="tile" aria-pressed="false"><svg class="i"><use href="#boot"/></svg><span>Tênis que agarra</span></button>
@@ -163,8 +184,8 @@
 </section>
 
 <section class="end">
-  <video class="bgv" src="img/trilha.mp4" poster="img/p_trilha.jpg" preload="none" muted loop playsinline></video>
-  <div class="rv"><h2>A Pedra está esperando</h2><p style="margin:12px 0 24px">Escolha o dia. Leva poucos toques.</p><button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span>Escolher minha data</span></button></div>
+  <video class="bgv" preload="none" muted loop playsinline><source src="img/fim_pc.mp4" media="(min-width:700px)"><source src="img/trilha.mp4"></video>
+  <div class="rv"><h2>A Pedra está esperando</h2><p style="margin:12px 0 24px">Monte o seu dia. Leva poucos toques.</p><button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span>Montar meu pacote</span></button></div>
   <p class="note">Valores de referência, por pessoa. O Tonny confirma no WhatsApp.</p>
   <p class="note credits">Fotos (Wikimedia Commons): Diego Baravelli, Jefferson Vieira de Melo, Halley Pacheco de Oliveira (CC BY-SA), Amgauna e Marinha do Brasil (CC BY-SA). Recortadas.</p>
 </section>
@@ -192,9 +213,10 @@
 
 <div class="cfg" id="cfg" role="dialog" aria-modal="true" aria-label="Montar pacote">
   <div class="ch"><button class="pill glass" id="cback"><svg class="i"><use href="#back"/></svg><span>Voltar</span></button><img src="img/selo.png" alt="Tonny da Gávea" width="46" height="46"><button class="pill glass" id="cexit"><svg class="i"><use href="#x"/></svg><span>Sair</span></button></div>
-  <div class="pv" id="pv"><img id="pvimg" src="img/p_hero.jpg" alt=""><div class="pvt"><small>Seu pacote</small><b id="pvname"></b></div><div class="pvc" id="pvc"></div></div>
+  <div class="pv" id="pv"><img id="pvimg" src="img/p_hero.jpg" alt=""><div class="pvt"><small>Seu pacote</small><b id="pvname"></b></div><div class="pvc" id="pvc"></div><svg class="edge" data-fill="var(--forest-d)"></svg></div>
+  <aside class="nota" id="nota" aria-label="Seu pacote"></aside>
   <div class="prog" id="prog"></div>
-  <div class="cb" id="cb"></div>
+  <div class="cb" id="cb" tabindex="-1"></div>
   <div class="cf glass" id="cf"><div><small id="clabel"></small><div class="price" id="total" aria-live="polite"></div></div><button class="btn" id="cnext"></button></div>
 </div>
 
