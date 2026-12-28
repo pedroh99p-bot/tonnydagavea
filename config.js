@@ -2,14 +2,16 @@
 const CONFIG={
   whatsapp:'5511994981027', // número do Tonny com DDI e DDD, só dígitos
   pix:{chave:'',nome:'TONNY DA GAVEA',cidade:'RIO DE JANEIRO'}, // sem chave: QR Code simulado, não cobra nada
-  leads:'',               // endereço que recebe o lead por POST (planilha, Supabase, automação)
+  leads:'',               // endereço que recebe o lead por POST; o painel preenche sozinho
+  eventos:'',             // endereço que recebe as visitas; o painel preenche sozinho
+  hero:['img/hero.mp4','img/hero_pc.mp4'], // vídeo da abertura: [celular, computador]; vazio = só a foto
   sinal:.3,               // parte paga na reserva
   horarios:['8h','9h','10h'],
   bloqueados:[],          // dias sem vaga: '2027-01-16'
 };
 
 /* Valores de referência. tiers = preço por pessoa com 1, 2, 3 ou mais. capa = foto do cartão.
-   fotos = prévia do passeio: [arquivo em img/ com g_ na frente, legenda].
+   fotos = prévia do passeio: [arquivo em img/ com g_ na frente, ou caminho completo, legenda].
    esf (esforço) e alt (altura) vão de 0 a 4; bom = para que serve: foto, desafio, mata, leve.
    Os três só mudam a ordem da lista quando a pessoa pede ajuda para escolher. */
 const TOURS={

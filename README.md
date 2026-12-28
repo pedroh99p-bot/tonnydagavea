@@ -37,6 +37,29 @@ Depois abra `http://localhost:8000`. Com `?teste` no endereço, o console confer
 
 4. `og:image` em `index.html`: a imagem que aparece ao mandar o link no WhatsApp. Aponta para este repositório; troque pelo domínio final se o repositório virar privado.
 
+## Painel (`/painel`)
+
+Site e painel rodam juntos em `painel/server.mjs` (Node 24, sem pacotes). Sem o servidor, por exemplo na Vercel, o site funciona igual com os valores de `config.js`, mas sem painel.
+
+- **Hoje**: quem está no site agora, contatos para responder e próximos passeios.
+- **Subidas**: a Pedra pergunta, o Tonny arrasta o boneco até o topo e a subida fica no diário. Cada uma soma nos números do site.
+- **Clientes**: pedidos que chegam do site, com origem, pacote e conversa no WhatsApp.
+- **Visitas**: origem, etapa em que pararam, aparelho e links para divulgar.
+- **Site**: preços, fotos, vídeos, textos, agenda e versões anteriores.
+
+### Colocar no Coolify
+
+1. Novo recurso, repositório público, este endereço, tipo **Docker Compose**.
+2. Domínio do serviço `site`: `https://seu-dominio:3000` (o `:3000` é a porta interna, não aparece para quem visita).
+3. Deploy. A senha do painel está em Environment Variables, em `SERVICE_PASSWORD_PAINEL`. Entre em `/painel` e troque em Ajustes.
+4. Faça cópia do volume `dados`: ele guarda clientes, subidas, fotos e o conteúdo editado.
+
+Esqueceu a senha? Mude `SERVICE_PASSWORD_PAINEL` e faça o deploy de novo: a senha volta a ser a da variável.
+
+### Rodar no computador
+
+`PAINEL_SENHA=uma-senha-de-teste PORT=4321 node painel/server.mjs` e abrir `http://localhost:4321/painel`. Teste: `node --test painel/teste.mjs`.
+
 Este repositório é público: não coloque aqui lista de clientes nem senha.
 
 ## Traqueamento

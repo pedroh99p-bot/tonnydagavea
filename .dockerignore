@@ -1,0 +1,5 @@
+.git
+.vercel
+dados
+*.md
+.DS_Store

@@ -21,7 +21,7 @@ try{
   for(const k in NOVO)if(k in g)S[k]=g[k];
   if(!TOURS[S.tour])S.tour='',S.step=S.max=0;
   if(!CARRO[S.carro])S.carro='nao';
-  if(S.day<=HOJE)S.day='';
+  if(S.day<=HOJE||CONFIG.bloqueados.includes(S.day))S.day='';
   const teto=!S.tour?0:S.day?2:1;S.step=Math.min(S.step,teto);S.max=Math.min(S.max,teto);
 }catch{}
 
@@ -39,13 +39,23 @@ const resto=()=>Math.round((total()-sinal())*100)/100;
 /* ---------- traqueamento e lead ---------- */
 const utm=Object.fromEntries([...new URLSearchParams(location.search)].filter(([k])=>k.startsWith('utm_')||k==='q'));
 window.dataLayer=window.dataLayer||[];
-const track=(event,data={})=>dataLayer.push({event,...utm,...data});
+/* visita: sem cookie e sem dado pessoal. O código some quando a pessoa fecha a aba */
+const VISITA=(()=>{try{return sessionStorage.visita||=Math.random().toString(36).slice(2)+Date.now().toString(36)}catch{return Math.random().toString(36).slice(2)}})();
+let lugar='inicio';
+function avisa(e,d){
+  if(!CONFIG.eventos)return;
+  const b=JSON.stringify({v:VISITA,e,d,s:lugar,l:lang,u:utm,k:[...new URLSearchParams(location.search).keys()].slice(0,20),r:document.referrer});
+  navigator.sendBeacon?.(CONFIG.eventos,b)||fetch(CONFIG.eventos,{method:'POST',keepalive:true,body:b}).catch(()=>{});
+}
+setInterval(()=>document.hidden||avisa('pulso'),15000);
+document.addEventListener('visibilitychange',()=>avisa(document.hidden?'saiu':'pulso'));
+const track=(event,data={})=>{dataLayer.push({event,...utm,...data});avisa(event,data.passo||data.passeio||data.origem)};
 const contatoOk=()=>S.name.trim().length>1&&S.tel.replace(/\D/g,'').length>=10;
 function lead(fase){
   if(!contatoOk())return;
   track('lead',{fase});
   // text/plain evita a checagem extra do navegador entre domínios
-  if(CONFIG.leads)fetch(CONFIG.leads,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({fase,quando:new Date().toISOString(),idioma:lang,...utm,...S,total:total()})}).catch(()=>{});
+  if(CONFIG.leads)fetch(CONFIG.leads,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({fase,visita:VISITA,itens:items().map(x=>({t:x.t,d:x.d,v:x.v})),sinal:sinal(),quando:new Date().toISOString(),idioma:lang,...utm,...S,total:total()})}).catch(()=>{});
 }
 
 /* ---------- ajuda para escolher: muda a ordem da lista, nunca esconde passeio ---------- */
@@ -71,11 +81,12 @@ function ordem(){
 
 /* ---------- idiomas (textos.js: chave = texto em português) ---------- */
 const TX=typeof D==='undefined'?{}:D; // sem o arquivo de traduções, o site segue em português
+const PT=window.PT_NOVO||{};            // textos trocados no painel: original -> novo
 function translate(root=document.body){
   const i=lang==='en'?0:1, w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   for(let n;(n=w.nextNode());){
     n._pt??=n.nodeValue; const k=n._pt.trim(), t=TX[k];
-    const v=lang!=='pt'&&t ? n._pt.replace(k,t[i]) : n._pt;
+    const v=lang!=='pt'&&t ? n._pt.replace(k,()=>t[i]) : PT[k] ? n._pt.replace(k,()=>PT[k]) : n._pt;
     if(n.nodeValue!==v)n.nodeValue=v;
   }
   root.querySelectorAll?.('[placeholder]').forEach(e=>{e.dataset.pt??=e.placeholder;e.placeholder=lang==='pt'?e.dataset.pt:TX[e.dataset.pt]?.[i]??e.dataset.pt});
@@ -98,9 +109,9 @@ $$('.edge').forEach((s,n)=>{ // copa das árvores, desenhada por código
 
 /* ---------- abertura: a tela verde sai quando a foto do hero já chegou; o vídeo entra por cima da foto, que é o primeiro quadro dele ---------- */
 const raiz=document.documentElement, hv=$('.hero video'), LARGO=matchMedia('(min-width:700px)');
-const roda=()=>hv.play().catch(()=>{});
+const roda=()=>hv.src&&hv.play().catch(()=>{});
 hv.onplaying=()=>hv.classList.add('on');
-const filme=()=>{hv.classList.remove('on');hv.src=LARGO.matches?'img/hero_pc.mp4':'img/hero.mp4';roda()};
+const filme=()=>{hv.classList.remove('on');const v=CONFIG.hero[+LARGO.matches];if(v){hv.src=v;roda()}else hv.removeAttribute('src')};
 LARGO.addEventListener('change',filme);
 document.addEventListener('visibilitychange',()=>document.hidden||roda());
 addEventListener('pointerdown',()=>hv.paused&&roda(),{passive:true}); // iPhone em modo de pouca energia só libera vídeo depois de um toque
@@ -155,10 +166,11 @@ olha($$('video').filter(v=>v!==hv),e=>e.isIntersecting?e.target.play().catch(()=
 olha([hv],e=>{if(hv.src)e.isIntersecting?roda():hv.pause()});
 olha([$('.tape')],e=>$('#tape').style.animationPlayState=e.isIntersecting?'running':'paused');
 function setTab(n){$('#ind').style.transform=`translateX(${n*100}%)`;$$('.tabs button').forEach((b,i)=>b.setAttribute('aria-current',i===n))}
-const secoes=$$('#app>section,#app>footer');
+const secoes=$$('#app>section,#app>footer');let tl;
 olha(secoes,e=>{ // a seção que cruza o meio da tela manda no menu
   if(!e.isIntersecting)return;
   const s=e.target;
+  if(!aberto()){lugar=s.id||s.className.split(' ').at(-1);clearTimeout(tl);tl=setTimeout(()=>avisa('secao'),1200)} // só conta se a pessoa parou ali
   if(s.dataset.tab)setTab(+s.dataset.tab);
   const n=$(`.nav [data-go="#${s.id}"]`);
   if(n||s.id==='inicio')$$('.nav button').forEach(b=>b.setAttribute('aria-current',b===n));
@@ -239,10 +251,10 @@ function dica(){
 }
 
 /* ---------- prévia do passeio: fotos em carrossel ---------- */
-const ver=$('#ver');
+const ver=$('#ver'), foto=f=>f.includes('/')?f:`img/g_${f}.webp`;
 function previa(id){
   const t=TOURS[id], n=t.fotos.length;
-  ver.innerHTML=`<div class="vf2"><div class="vr">${t.fotos.map(([f,l],i)=>`<figure><img src="img/g_${f}.webp" alt="" width="900" height="1125"><figcaption>${l}</figcaption></figure>`).join('')}</div>
+  ver.innerHTML=`<div class="vf2"><div class="vr">${t.fotos.map(([f,l],i)=>`<figure><img src="${foto(f)}" alt="" width="900" height="1125"><figcaption>${l}</figcaption></figure>`).join('')}</div>
     <button class="seta" data-p="-1" aria-label="Foto anterior">${ic('back')}</button><button class="seta" data-p="1" aria-label="Próxima foto">${ic('back')}</button>
     <div class="pts">${t.fotos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>
    <div class="vt"><h3>${t.t}</h3><p>${t.d}</p><p class="nivel">${ic(t.mar?'boat':'boot')}<span>${t.lvl}</span></p>
@@ -346,7 +358,7 @@ function draw(back){
   pinta($('#faixa'),t?`<img src="${t.capa}" alt=""><span class="tx"><b>${t.t}</b><small>${[pess(),S.day&&`${dataTxt({day:'numeric',month:'short'})} · ${S.hour}`].filter(Boolean).join(' · ')}</small></span><u>ver pacote</u>`:`${ic('peak')}<span class="tx"><b>Seu pacote</b><small><span>O que você escolher aparece aqui</span></small></span>`);
   $('#faixa').disabled=!t;
   pinta($('#nota'),`<h3><span>Seu pacote</span><button class="fx" id="nfecha" aria-label="Fechar">${ic('x')}</button></h3>${linhas()||'<p>O que você escolher aparece aqui</p>'}`);
-  const src=t?`img/g_${t.fotos[0][0]}.webp`:'img/p_hero.webp', im=$('#pvimg');
+  const src=t?(t.fotos[0]?foto(t.fotos[0][0]):t.capa):$('.hero img').getAttribute('src'), im=$('#pvimg');
   if(PC.matches&&im.getAttribute('src')!==src){im.src=src;im.classList.remove('sw');im.offsetWidth;im.classList.add('sw')}
   $('#cfg').classList.toggle('vazio',!t);$('#cfg').classList.toggle('pagando',pix);
   if(cb.dataset.k===key)pinta(cb,TELA[p]());
@@ -408,7 +420,7 @@ function next(){
   pronto();$('#env').click(); // já abre o WhatsApp com o pacote escrito
 }
 function pronto(){
-  track('pix_informado',{sinal:sinal()});
+  track('pix_informado',{sinal:sinal()});lead('pago');
   $('#cfg').classList.add('acabou');$('#cback').style.visibility='hidden';
   $('#cb').dataset.k='ok';$('#cb').scrollTop=0;
   $('#cb').innerHTML=`<div class="pronto"><div class="seal">${ic('ok')}</div><h2>Quase lá!</h2><p class="lead">Envie a mensagem que abriu no WhatsApp, com o comprovante. O Tonny confirma a data por lá.</p><p class="quando">${dataTxt()} · ${S.hour}</p><button class="btn" id="env">${ic('zap')}<span>Abrir o WhatsApp de novo</span></button><button class="alt" id="fim"><span>Voltar ao início</span></button></div>`;
@@ -461,6 +473,7 @@ try{
   const l=localStorage.idioma||(navigator.language||'pt').slice(0,2);
   if(l!=='pt')idioma(l==='es'?'es':'en'); // turista já abre no idioma dele
 }catch{}
+if(lang==='pt'&&window.PT_NOVO)translate();
 track('ver_pagina');
 
 /* autoteste: ?teste na URL */

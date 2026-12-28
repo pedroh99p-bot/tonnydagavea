@@ -1,0 +1,4 @@
+painel
+Dockerfile
+docker-compose.yml
+.dockerignore

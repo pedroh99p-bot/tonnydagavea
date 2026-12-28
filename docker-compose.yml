@@ -1,0 +1,12 @@
+# Coolify: tipo "Docker Compose". Ele cria a senha, o domínio e o volume sozinho.
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    environment:
+      SERVICE_URL_SITE_3000: /
+      PAINEL_SENHA: ${SERVICE_PASSWORD_PAINEL}
+    volumes:
+      - dados:/dados
+volumes:
+  dados:
