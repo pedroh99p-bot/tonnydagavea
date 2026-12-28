@@ -6,7 +6,6 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,label,input,textarea,summary{touch-action:manipulation}button,summary{-webkit-user-select:none;user-select:none}
-#app,.tabs{visibility:visible}
 body{background:var(--forest-d);font-family:var(--m);font-weight:500;color:var(--text);line-height:1.5;font-size:15px}
 #app{max-width:480px;margin:0 auto;background:var(--forest-d);position:relative;overflow:clip;transition:background .4s}
 button,input{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
@@ -118,7 +117,8 @@ details p{padding:0 16px 18px 54px;color:var(--muted);font-size:14px;animation:p
 .end:after{content:"";position:absolute;inset:0;background:#0b1a10a8}
 .end>*:not(video){position:relative;z-index:2}
 /* entrada das seções */
-.rv{opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.3,1)}.rv.in{opacity:1;transform:none}
+/* a entrada só desloca: o conteúdo nunca fica invisível, mesmo se o navegador pausar a animação */
+.rv{transform:translateY(22px);transition:transform .5s cubic-bezier(.2,.8,.3,1)}.rv.in{transform:none}
 .ava{width:62px;height:62px;border-radius:50%;background:url(img/face.jpg) 50% 0/cover;box-shadow:0 0 0 3px var(--cream),0 0 0 6px var(--red),0 10px 22px -6px #0008;flex:none}
 /* folhas */
 .shade{position:fixed;inset:0;background:#0009;z-index:40;opacity:0;pointer-events:none;transition:opacity .3s}.shade.on{opacity:1;pointer-events:auto}
@@ -138,15 +138,20 @@ details p{padding:0 16px 18px 54px;color:var(--muted);font-size:14px;animation:p
 .toast.on{transform:translate(-50%,0);visibility:visible}
 .toast .ava{width:42px;height:42px}.toast u{display:block;color:var(--red)}
 /* guia */
-.who{background:var(--forest-d);color:var(--cream);--muted:#C4CDB8;padding-top:44px;overflow:hidden}
+.who{background:var(--forest);color:var(--cream);--muted:#C4CDB8;padding-top:44px;overflow:hidden}
 .who .eyebrow{color:#FF6B7F}
-.retrato{position:relative;height:430px;border-radius:30px;overflow:hidden;background:#EADCC2;color:var(--cream);margin-bottom:28px}
-.retrato .monte{position:absolute;left:0;bottom:0;width:100%;height:78%;fill:var(--forest)}
+.retrato{--k:1;position:relative;padding-top:calc(var(--k)*384px);border-radius:30px;overflow:hidden;background:var(--forest-d);color:var(--cream);margin-bottom:28px}
+/* medidas da cena em função de --k: um número só aumenta tudo junto */
+.retrato>.aro,.retrato>img{position:absolute;max-width:none;will-change:transform}
+.aro{left:calc(50% - var(--k)*150px);top:calc(var(--k)*-6px);width:calc(var(--k)*372px);aspect-ratio:1;border-radius:50%;border:calc(var(--k)*9px) solid var(--red);box-shadow:inset 0 0 0 calc(var(--k)*9px) var(--forest-d),inset 0 0 0 calc(var(--k)*15px) var(--cream)}
+.morro{width:calc(var(--k)*200px);height:auto;left:calc(50% - var(--k)*176px);top:calc(var(--k)*104px)}
+.pedra{width:calc(var(--k)*262px);height:auto;left:calc(50% - var(--k)*71px);top:calc(var(--k)*18px)}
+.casas{width:calc(var(--k)*216px);height:auto;left:calc(50% - var(--k)*22px);top:calc(var(--k)*209px)}
 /* recorte de corpo inteiro: só a altura é fixa, a largura segue a foto. Encosta na esquerda, onde a foto original termina */
-.retrato img{position:absolute;left:0;top:26px;height:560px;width:auto;max-width:none}
-.retrato dl{position:absolute;right:18px;bottom:22px;text-align:right;display:grid;gap:14px}
+.eu{z-index:1;left:calc(var(--k)*-16px);top:calc(var(--k)*58px);height:calc(var(--k)*560px);width:auto}
+.retrato dl{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1.15fr;gap:12px;padding:16px 20px 18px;background:var(--forest-d);border-top:4px solid var(--red)}
 .retrato dt{font:800 54px/.9 var(--f)}
-.retrato dd{font:700 12px/1.3 var(--m);max-width:118px;margin:4px 0 0 auto}
+.retrato dd{font:700 12.5px/1.3 var(--m);margin:4px 0 0;color:var(--muted)}
 .creds{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 22px}
 .creds li{background:#f5ede014;border-radius:18px;padding:14px 6px;text-align:center;font:700 12px/1.25 var(--m);display:grid;justify-items:center;align-content:start;gap:8px}
 .creds .i{width:34px;height:34px}
@@ -278,9 +283,8 @@ details p{padding:0 16px 18px 54px;color:var(--muted);font-size:14px;animation:p
  .tape span{font-size:24px;padding:0 24px}
  /* guia */
  .who{display:grid;grid-template-columns:1fr 1.05fr;column-gap:64px;align-items:center;padding-top:80px}
- .retrato{height:600px;margin:0;border-radius:36px}
- .retrato img{height:760px;top:44px}
- .retrato dl{right:32px;bottom:36px;gap:22px}.retrato dt{font-size:clamp(64px,6.4vw,92px)}.retrato dd{font-size:14.5px;max-width:150px}
+ .retrato{--k:1.34;margin:0;border-radius:36px}
+ .retrato dl{padding:20px 34px 24px;gap:24px}.retrato dt{font-size:clamp(64px,6.4vw,92px)}.retrato dd{font-size:14.5px}
  .creds{margin:28px 0 30px;gap:14px}.creds li{padding:20px 10px;font-size:14px}
  /* passeios */
  .passeios{gap:22px;margin-top:34px}
@@ -361,7 +365,7 @@ details p{padding:0 16px 18px 54px;color:var(--muted);font-size:14px;animation:p
 [data-theme=dark] .toast u{color:#FF8494}
 /* tablet: o retrato é estreito, então usa as medidas do celular */
 @media(min-width:700px) and (max-width:999px){
- .who{column-gap:36px}.retrato{height:470px}.retrato img{height:600px;top:30px}.retrato dl{right:20px;bottom:24px;gap:14px}.retrato dt{font-size:52px}.retrato dd{font-size:12px;max-width:118px}
+ .who{column-gap:36px}.retrato{--k:1.02}.retrato dt{font-size:50px}
 }
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}

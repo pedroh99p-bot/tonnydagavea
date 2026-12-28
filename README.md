@@ -48,6 +48,7 @@ Eventos em `dataLayer`, com as UTMs da visita: `ver_pagina`, `abrir_reserva`, `e
 - `img/c_*.webp`: capa do cartão. `img/g_*.webp`: prévia em carrossel (900 x 1125), listada em `fotos` de cada passeio.
 - Para trocar uma foto, substitua o arquivo com o mesmo nome. Se a foto nova for do Tonny, tire o autor antigo de `CREDITOS`.
 - `img/p_hero*.webp` precisa ser o primeiro quadro de `img/hero*.mp4`: é o que evita o pulo quando o vídeo entra.
+- `img/l_morro.webp`, `l_pedra.webp` e `l_casas.webp`: a logo aprovada separada em camadas, usada na cena do guia. O `data-p` de cada uma no `index.html` diz quantos pixels ela anda na rolagem.
 
 ## Créditos das fotos
 

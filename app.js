@@ -164,6 +164,20 @@ olha(secoes,e=>{ // a seção que cruza o meio da tela manda no menu
   if(n||s.id==='inicio')$$('.nav button').forEach(b=>b.setAttribute('aria-current',b===n));
   if(secoes.indexOf(s)>1)dica();
 },{rootMargin:'-49% 0px -50%'});
+/* paralaxe da cena do guia: cada camada segue a rolagem num ritmo, com atraso suave.
+   Com "Reduzir movimento" ligado, anda só um terço */
+const cena=$('#stage'), camadas=$$('#stage [data-p]').map(e=>[e,e.dataset.p*(calm?.34:1)]);
+let cenaOn=false, cenaQ=0, cenaY=null;
+function flutua(){
+  cenaQ=0;
+  const b=cena.getBoundingClientRect(), alvo=Math.max(-1,Math.min(1,(b.top+b.height/2-innerHeight/2)/(innerHeight/2+b.height/2)));
+  cenaY=cenaY===null?alvo:cenaY+(alvo-cenaY)*.14;
+  camadas.forEach(([e,p])=>e.style.transform=`translate3d(0,${(-cenaY*p).toFixed(2)}px,0)`);
+  if(cenaOn&&Math.abs(alvo-cenaY)>.001)passoCena();
+}
+const passoCena=()=>{if(cenaOn&&!cenaQ)cenaQ=requestAnimationFrame(flutua)};
+olha([cena],e=>{cenaOn=e.isIntersecting;passoCena()});
+addEventListener('scroll',passoCena,{passive:true});addEventListener('resize',passoCena);
 /* a botinha anda em cima da trilha */
 const rota=$('#rota'), pts=Array.from({length:201},(_,i)=>rota.getPointAtLength(rota.getTotalLength()*i/200));
 let naTrilha=false, quadro=0;
@@ -243,9 +257,9 @@ function previa(id){
   ver.querySelector('.vx').onclick=fechaVer;
   ver.querySelector('#vreserva').onclick=()=>{ver.close();escolhe(id);aberto()?ir('dia'):abrir('dia')};
   escondeDica();ver.showModal();marca();track('ver_fotos',{passeio:id});
-  if(!hist){history.pushState({montador:1},'');hist=true}
+  if(!hist&&!saindo){history.pushState({montador:1},'');hist=true}
 }
-function fechaVer(){ver.close();if(hist&&!aberto()){hist=false;history.back()}}
+function fechaVer(){ver.close();if(hist&&!aberto()){hist=false;saindo=true;history.back()}}
 ver.oncancel=e=>{e.preventDefault();fechaVer()};
 ver.onclick=e=>e.target===ver&&fechaVer();
 
@@ -402,7 +416,7 @@ function pronto(){
   $('#env').onclick=()=>zap(mensagem('Oi, Tonny! Fiz a minha reserva pelo site. Segue o comprovante.'),'pedido');
   $('#fim').onclick=fechar;
 }
-let foco, hist=false;
+let foco, hist=false, saindo=false;
 const fundo=on=>['#app','.tabs'].forEach(s=>$(s).inert=on);
 /* passo: nome da etapa em que abre; sem ele, volta para onde parou */
 function abrir(onde){
@@ -410,14 +424,14 @@ function abrir(onde){
   escondeDica();
   $('#cfg').classList.remove('acabou');$('#cb').dataset.k='';ir(onde||passo());
   $('#cfg').classList.add('on');document.body.style.overflow='hidden';fundo(true);$('#cb').focus({preventScroll:true});
-  if(!hist){history.pushState({montador:1},'');hist=true}
+  if(!hist&&!saindo){history.pushState({montador:1},'');hist=true}
 }
 function fechar(){
   if(!aberto())return;
   if($('#cb').dataset.k==='ok'){const {name,tel,exp,medo,alvo}=S;Object.assign(S,NOVO,{name,tel,exp,medo,alvo});save()}
   else if(S.tour)toast('O seu pacote ficou salvo.',()=>abrir());
   pix=false;pacote(false);$('#cfg').classList.remove('on');document.body.style.overflow='';fundo(false);extras();foco?.focus?.({preventScroll:true});
-  if(hist){hist=false;history.back()}
+  if(hist){hist=false;saindo=true;history.back()}
 }
 /* volta uma tela; devolve false quando saiu do montador */
 function voltar(){
@@ -427,7 +441,10 @@ function voltar(){
   return true;
 }
 /* o botão "voltar" do celular volta uma etapa, em vez de sair do site */
-addEventListener('popstate',()=>{if(!hist||!aberto()&&!ver.open)return;hist=false;if(ver.open){ver.close();if(!aberto())return;history.pushState({montador:1},'');hist=true}else if(voltar()){history.pushState({montador:1},'');hist=true}});
+addEventListener('popstate',()=>{
+  // reabriu antes de o navegador terminar a volta: refaz a entrada do histórico
+  if(saindo){saindo=false;if((aberto()||ver.open)&&!hist){history.pushState({montador:1},'');hist=true}return}
+  if(!hist||!aberto()&&!ver.open)return;hist=false;if(ver.open){ver.close();if(!aberto())return;history.pushState({montador:1},'');hist=true}else if(voltar()){history.pushState({montador:1},'');hist=true}});
 function escolhe(id){if(S.tour===id)return;S.tour=id;S.priv=false;track('escolher_passeio',{passeio:id})}
 $$('[data-book]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.book;

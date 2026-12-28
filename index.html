@@ -23,7 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* só o que a abertura precisa: a tela já nasce verde, sem passar por branco nem preto */
-html{background:#132B1E}body{margin:0}#app,.tabs{visibility:hidden}
+html{background:#132B1E}body{margin:0}
 .cur{position:fixed;inset:0;z-index:60;display:none;place-content:center;justify-items:center;background:#132B1E;color:#F5EDE0}
 .intro .cur{display:grid;animation:some .4s 6s forwards}.intro.sai .cur{animation:some .45s ease forwards}
 .cur img{width:132px;height:132px;animation:logo .7s cubic-bezier(.2,.8,.3,1) both}
@@ -104,7 +104,7 @@ try{
 </header>
 
 <section class="hero" id="inicio" data-tab="0">
-  <div class="vid"><picture><source media="(min-width:700px)" srcset="img/p_hero_pc.webp"><img src="img/p_hero.webp" alt="O rosto da Pedra da Gávea visto de frente" fetchpriority="high"></picture><video muted loop playsinline preload="none" aria-hidden="true"></video></div>
+  <div class="vid"><picture><source media="(min-width:700px)" srcset="img/p_hero_pc.webp"><img src="img/p_hero.webp" alt="O rosto da Pedra da Gávea visto de frente" fetchpriority="high" decoding="sync"></picture><video muted loop playsinline preload="none" aria-hidden="true"></video></div>
   <div class="txt">
     <h1>Suba a Pedra da Gávea com quem conhece o caminho</h1>
     <p>Tonny é guia e bombeiro civil. São cerca de 1.500 subidas em 10 anos.</p>
@@ -117,8 +117,12 @@ try{
 
 <section class="sec who" id="guia" data-tab="0">
   <div class="retrato rv" id="stage">
-    <svg class="monte" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170C60 150 110 120 150 88L172 78 184 34C200 18 246 16 262 34L269 62C305 62 350 64 400 68V200H0Z"/></svg>
-    <img src="img/tonny_recorte.webp" loading="lazy" alt="Tonny sorrindo, de camiseta vermelha, com a cadeirinha na mão">
+    <!-- a logo desmontada: aro, morro, pedra e casas em camadas; data-p = quanto cada uma anda na rolagem -->
+    <span class="aro" data-p="34" aria-hidden="true"></span>
+    <img class="cam morro" data-p="24" src="img/l_morro.webp" alt="" loading="lazy" width="520" height="706">
+    <img class="cam pedra" data-p="15" src="img/l_pedra.webp" alt="" loading="lazy" width="928" height="1352">
+    <img class="cam casas" data-p="-7" src="img/l_casas.webp" alt="" loading="lazy" width="760" height="636">
+    <img class="eu" data-p="-14" src="img/tonny_recorte.webp" loading="lazy" alt="Tonny sorrindo, de camiseta vermelha, com a cadeirinha na mão">
     <dl><div><dt data-count="130">130</dt><dd>subidas só em 2026</dd></div><div><dt>≈<span data-count="1500">1.500</span></dt><dd>subidas em 10 anos</dd></div></dl>
   </div>
   <div class="fala rv"><span class="eyebrow"><svg class="i"><use href="#shield"/></svg><span>Seu guia</span></span><h2>Quem sobe com você é o Tonny</h2>
