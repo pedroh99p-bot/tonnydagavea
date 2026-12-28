@@ -16,14 +16,22 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:description" content="Escolha a trilha, o dia e monte seu pacote.">
 <link rel="icon" href="img/icone.png">
-<link rel="preload" as="image" href="img/selo.webp" fetchpriority="high">
-<link rel="preload" as="image" href="img/p_hero.webp" media="(max-width:699px)">
-<link rel="preload" as="image" href="img/p_hero_pc.webp" media="(min-width:700px)">
+<link rel="preload" as="image" href="img/p_hero.webp" media="(max-width:699px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/p_hero_pc.webp" media="(min-width:700px)" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="estilo.css">
-<link rel="stylesheet" href="montador.css">
+<style>
+/* só o que a abertura precisa: a tela já nasce verde, sem passar por branco nem preto */
+html{background:#132B1E}body{margin:0}#app,.tabs{visibility:hidden}
+.cur{position:fixed;inset:0;z-index:60;display:none;place-content:center;justify-items:center;background:#132B1E;color:#F5EDE0}
+.intro .cur{display:grid;animation:some .4s 6s forwards}.intro.sai .cur{animation:some .45s ease forwards}
+.cur img{width:132px;height:132px;animation:logo .7s cubic-bezier(.2,.8,.3,1) both}
+.cur svg{width:230px;margin-top:14px;overflow:visible;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.cur .base{stroke:#F5EDE026}.cur .risco{stroke:#C8102E;stroke-dasharray:1;stroke-dashoffset:1;animation:risca 1.1s .15s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes logo{from{opacity:0;transform:scale(.9)}}@keyframes risca{to{stroke-dashoffset:0}}@keyframes some{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){@keyframes logo{from{opacity:0}}}
+</style>
 <script>
 // antes de desenhar a página: tema guardado e abertura com a logo, uma vez por visita
 try{
@@ -33,12 +41,12 @@ try{
 </script>
 </head>
 <body>
-<div class="cur" id="cur" aria-hidden="true">
-  <svg class="edge cima" data-fill="var(--forest-d)"></svg>
-  <div class="logo"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="94"/></svg><img src="img/selo.webp" alt="" width="158" height="158" fetchpriority="high"></div>
-  <p id="curt"></p>
-  <svg class="edge baixo" data-fill="var(--forest-d)"></svg>
+<div class="cur" aria-hidden="true">
+  <img src="data:image/webp;base64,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" alt="" width="132" height="132">
+  <svg viewBox="0 0 240 72"><path class="base" d="M4 66C34 63 56 48 70 36L79 31 85 13C92 6 112 5 119 13L123 32C146 42 170 60 236 66"/><path class="risco" pathLength="1" d="M4 66C34 63 56 48 70 36L79 31 85 13C92 6 112 5 119 13L123 32C146 42 170 60 236 66"/></svg>
 </div>
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="montador.css">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="home" viewBox="0 0 24 24"><path style="fill:var(--duo,#C8102E);opacity:.28;stroke:none" d="M5 10l7-6 7 6v10H5z"/><path d="M3 11l9-8 9 8M5 9.5V20h5v-5h4v5h5V9.5"/></symbol>
 <symbol id="peak" viewBox="0 0 24 24"><path style="fill:var(--duo,#C8102E);opacity:.28;stroke:none" d="M2 20L9 7l4 7 3-5 6 11z"/><path d="M2 20L9 7l4 7 3-5 6 11zM9 7V3l4 1.500L9 6"/></symbol>
@@ -71,8 +79,6 @@ try{
 <symbol id="ok" viewBox="0 0 24 24"><path d="M4 12.500l5 5L20 6.500"/></symbol>
 <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-<symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
-<symbol id="play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
 <symbol id="pin" viewBox="0 0 24 24"><path style="fill:var(--duo,#C8102E);opacity:.28;stroke:none" d="M12 21s7-6 7-11.500a7 7 0 00-14 0C5 15 12 21 12 21z"/><path d="M12 21s7-6 7-11.500a7 7 0 00-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
 <symbol id="car" viewBox="0 0 24 24"><path style="fill:var(--duo,#C8102E);opacity:.28;stroke:none" d="M3 17v-5l2.500-6h13l2.500 6v5z"/><path d="M3 17v-5l2.500-6h13l2.500 6v5zM3 12h18M5 17v3M19 17v3M7 14.500h.01M17 14.500h.01"/></symbol>
 <symbol id="drone" viewBox="0 0 24 24"><rect style="fill:var(--duo,#C8102E);opacity:.28;stroke:none" x="8" y="9" width="8" height="7" rx="3"/><rect x="8" y="9" width="8" height="7" rx="3"/><path d="M8 11L5 7M16 11l3-4M2 7h6M16 7h6M9 19l-2 2M15 19l2 2M12 12.500h.01"/></symbol>
@@ -98,37 +104,33 @@ try{
 </header>
 
 <section class="hero" id="inicio" data-tab="0">
-  <video poster="img/p_hero.webp" preload="none" muted loop playsinline><source src="img/hero_pc.mp4" media="(min-width:700px)"><source src="img/hero.mp4"></video>
-  <script>if(matchMedia('(min-width:700px)').matches)document.querySelector('.hero video').poster='img/p_hero_pc.webp'</script>
-  <button class="pause" id="pause" aria-label="Pausar vídeo"><svg class="i"><use href="#pause"/></svg></button>
-  <span class="chip"><svg class="i"><use href="#pin"/></svg><span class="mob-only">O rosto da Pedra da Gávea</span><span class="pc-only">No topo da Pedra da Gávea</span></span>
-  <h1><span>Suba a Pedra da Gávea com quem conhece o caminho</span></h1>
-  <p>Tonny é guia e bombeiro civil. São cerca de 1.500 subidas em 10 anos.</p>
-  <button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span><span>Reservar minha trilha</span><small><span>Escolha o passeio e o dia</span></small></span></button>
-  <button class="link" data-quiz="medo:2"><svg class="i"><use href="#heart"/></svg><span>Medo de altura? Veja as mais tranquilas</span></button>
+  <div class="vid"><picture><source media="(min-width:700px)" srcset="img/p_hero_pc.webp"><img src="img/p_hero.webp" alt="O rosto da Pedra da Gávea visto de frente" fetchpriority="high"></picture><video muted loop playsinline preload="none" aria-hidden="true"></video></div>
+  <div class="txt">
+    <h1>Suba a Pedra da Gávea com quem conhece o caminho</h1>
+    <p>Tonny é guia e bombeiro civil. São cerca de 1.500 subidas em 10 anos.</p>
+    <button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span>Reservar minha trilha</span></button>
+    <button class="link" data-quiz="medo:2"><svg class="i"><use href="#heart"/></svg><span>Medo de altura? Veja as mais tranquilas</span></button>
+  </div>
 </section>
 
 <div class="tape" aria-hidden="true"><div id="tape"></div></div>
 
 <section class="sec who" id="guia" data-tab="0">
-  <div class="rv"><span class="eyebrow" style="color:#FF6B7F"><svg class="i"><use href="#shield"/></svg><span>Seu guia</span></span><h2>Quem sobe com você é o Tonny</h2></div>
-  <div class="stage" id="stage">
-    <div class="word" aria-hidden="true">Tonny</div>
-    <div class="disc"></div>
-    <img class="cut" src="img/tonny_recorte.webp" width="392" height="1005" loading="lazy" alt="Tonny sorrindo, de camiseta vermelha, com a cadeirinha na mão">
-    <div class="stat a"><b data-count="130">130</b><span>subidas só em 2026</span></div>
-    <div class="stat b"><b>≈<span data-count="1500">1.500</span></b><span>subidas em 10 anos</span></div>
+  <div class="retrato rv" id="stage">
+    <svg class="monte" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170C60 150 110 120 150 88L172 78 184 34C200 18 246 16 262 34L269 62C305 62 350 64 400 68V200H0Z"/></svg>
+    <img src="img/tonny_recorte.webp" loading="lazy" alt="Tonny sorrindo, de camiseta vermelha, com a cadeirinha na mão">
+    <dl><div><dt data-count="130">130</dt><dd>subidas só em 2026</dd></div><div><dt>≈<span data-count="1500">1.500</span></dt><dd>subidas em 10 anos</dd></div></dl>
   </div>
-  <p class="live rv"><i></i><span>Cada nova subida do Tonny entra nessa conta.</span></p>
-  <div class="creds rv"><div><svg class="i"><use href="#shield"/></svg><span>Bombeiro civil</span></div><div><svg class="i"><use href="#peak"/></svg><span>Cerca de 10 anos de Gávea</span></div><div><svg class="i"><use href="#pin"/></svg><span>Guia de turismo</span></div></div>
-  <button class="btn rv" data-book><svg class="i"><use href="#cal"/></svg><span>Subir com o Tonny</span></button>
+  <div class="fala rv"><span class="eyebrow"><svg class="i"><use href="#shield"/></svg><span>Seu guia</span></span><h2>Quem sobe com você é o Tonny</h2>
+    <p class="lead">Ele recebe, equipa e sobe do seu lado, do começo ao topo.</p>
+    <ul class="creds"><li><svg class="i"><use href="#shield"/></svg><span>Bombeiro civil</span></li><li><svg class="i"><use href="#helmet"/></svg><span>Capacete e cadeirinha</span></li><li><svg class="i"><use href="#rope"/></svg><span>Corda na escalada</span></li></ul>
+    <button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span>Subir com o Tonny</span></button></div>
 </section>
 
 <svg class="edge" data-fill="var(--bg)"></svg>
 <section class="sec" id="passeios" data-tab="1">
-  <div class="rv"><span class="eyebrow"><svg class="i"><use href="#peak"/></svg><span>Passeios</span></span><h2>Escolha o seu passeio</h2><p class="lead">Toque no que você gostou para ver o valor e escolher o dia.</p></div>
-  <article class="feat rv"><div class="ph"><img src="img/feat.webp" alt="" loading="lazy"><span class="badge">O mais pedido</span></div><div class="bd"><h3>Pedra da Gávea</h3><p>Trilha na mata, escalada na Carrasqueira e o Rio inteiro lá do topo.</p><div class="meter"><em>Fôlego</em><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b></b></div><div class="meter"><em>Altura</em><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b></b></div><div class="facts"><span><svg class="i"><use href="#clock"/></svg><span>Entrada 8h–14h</span></span><span><svg class="i"><use href="#helmet"/></svg><span>Equipamento</span></span></div><div class="two"><button class="btn" data-book="gavea"><span><span>Em grupo</span><small><span>a partir de</span> R$ 230</small></span></button><button class="btn line" data-book="gavea" data-priv="1"><span><span>Privativo</span><small>R$ 380</small></span></button></div></div></article>
-  <div class="grid2" id="catalog"></div>
+  <div class="rv"><span class="eyebrow"><svg class="i"><use href="#peak"/></svg><span>Passeios</span></span><h2>Escolha o seu passeio</h2><p class="lead">Veja as fotos e reserve o que você mais gostou.</p></div>
+  <div class="passeios" id="catalog"></div>
   <p class="fine">Valores por pessoa, para referência. O Tonny confirma no WhatsApp.</p>
 </section>
 
@@ -200,9 +202,29 @@ try{
 <section class="end">
   <video class="bgv" preload="none" muted loop playsinline><source src="img/fim_pc.mp4" media="(min-width:700px)"><source src="img/trilha.mp4"></video>
   <div class="rv"><h2>A Pedra está esperando</h2><p style="margin:12px 0 24px">Escolha o passeio, o dia e reserve.</p><button class="btn" data-book><svg class="i"><use href="#cal"/></svg><span>Reservar minha trilha</span></button></div>
-  <p class="note">Valores por pessoa, para referência. O Tonny confirma no WhatsApp.</p>
-  <p class="note credits">Fotos (Wikimedia Commons): Diego Baravelli, Jefferson Vieira de Melo, Halley Pacheco de Oliveira (CC BY-SA), Amgauna e Marinha do Brasil (CC BY-SA). Recortadas.</p>
 </section>
+
+<footer class="pe" data-tab="3">
+  <div class="selos">
+    <h2>Segurança vem primeiro</h2>
+    <ul>
+      <li><svg class="i"><use href="#shield"/></svg><b>Guia bombeiro civil</b><span>Preparado para agir se algo acontecer.</span></li>
+      <li><svg class="i"><use href="#helmet"/></svg><b>Equipamento conferido</b><span>Capacete e cadeirinha checados antes de subir.</span></li>
+      <li><svg class="i"><use href="#rope"/></svg><b>Preso na corda</b><span>Na escalada, você sobe sempre na corda.</span></li>
+      <li><svg class="i"><use href="#rain"/></svg><b>Choveu, não sobe</b><span>Pedra molhada, passeio remarcado.</span></li>
+    </ul>
+  </div>
+  <div class="colunas">
+    <div class="marca"><img src="img/selo.webp" alt="Tonny da Gávea" width="104" height="104" loading="lazy"><p>Trilhas e passeios no Rio de Janeiro, com guia do começo ao fim.</p>
+      <div class="rede"><button data-zap><svg class="i"><use href="#zap"/></svg><span>WhatsApp</span></button><a href="https://instagram.com/tonnydagavea" target="_blank" rel="noopener"><svg class="i"><use href="#cam"/></svg><span>Instagram</span></a></div></div>
+    <nav aria-label="Passeios"><h3>Passeios</h3><div id="pepasseios"></div></nav>
+    <nav aria-label="Seções"><h3>O site</h3><div><button data-go="#guia">O guia</button><button data-go="#trilha">A trilha</button><button data-go="#duvidas">Dúvidas</button><button data-zap="parceiro">Quero ser parceiro</button></div></nav>
+    <div class="paga2"><h3>Reserva segura</h3><ul><li><svg class="i"><use href="#lock"/></svg><span>Site com conexão protegida</span></li><li><svg class="i"><use href="#pay"/></svg><span>Pix direto no app do seu banco</span></li><li><svg class="i"><use href="#one"/></svg><span>Seus dados ficam só com o Tonny</span></li></ul></div>
+  </div>
+  <details class="creditos"><summary>Créditos das fotos</summary><p id="creditos"></p></details>
+  <div class="fim2"><p>© 2026 Tonny da Gávea. <span>Valores por pessoa, para referência. O Tonny confirma no WhatsApp.</span></p>
+    <p class="viela"><span>Um site da</span> <svg viewBox="120 155 410 435" aria-hidden="true"><path d="M130.0 163H265.0L274.3 229H157.5ZM520.0 163H385.0L375.7 229H492.5ZM165.4 248H277.0L286.3 314H193.0ZM484.6 248H373.0L363.7 314H457.0ZM200.5 332H288.8L298.1 398H228.0ZM449.5 332H361.2L351.9 398H422.0ZM235.5 416H300.7L310.0 482H263.0ZM414.5 416H349.3L340.0 482H387.0Z"/><circle cx="325" cy="551" r="34"/></svg><b>.viela digital</b></p></div>
+</footer>
 </div>
 
 <nav class="tabs glass" aria-label="Principal">
@@ -210,16 +232,17 @@ try{
   <button data-go="#inicio" aria-current="true"><svg class="i"><use href="#home"/></svg><span>Início</span></button>
   <button data-go="#passeios"><svg class="i"><use href="#peak"/></svg><span>Passeios</span></button>
   <button class="cta" data-book><i><svg class="i"><use href="#cal"/></svg></i><span>Reservar</span></button>
-  <button data-go="#duvidas"><svg class="i"><use href="#ask"/></svg><span>Dúvidas</span></button>
+  <button data-help id="tabduvidas"><svg class="i"><use href="#ask"/></svg><span>Dúvidas</span></button>
   <button data-zap><svg class="i" style="color:#1FA855;--duo:#25D366"><use href="#zap"/></svg><span>WhatsApp</span></button>
 </nav>
 
-<div class="buddy off" id="buddy"><button class="help" data-help aria-label="Precisa de ajuda?"><span class="ava"></span><span class="tx"><b>Precisa de ajuda?</b><small>Tire a sua dúvida aqui</small></span></button><button class="fx" id="bfecha" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button></div>
+<!-- aviso que sobe da aba Dúvidas ao rolar a página e some sozinho -->
+<button class="dica" id="dica" data-help inert><span class="ava"></span><span>Se precisar tirar uma dúvida, é só clicar aqui.</span><i></i></button>
 
 <div class="shade" id="shade"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Precisa de ajuda?">
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Dúvidas">
   <div class="grab"></div>
-  <div class="row"><span class="ava" style="width:50px;height:50px"></span><div style="flex:1"><h3>Precisa de ajuda?</h3><p class="lead" style="margin:0;font-size:13px">Respostas rápidas sobre o passeio</p></div><button class="round" data-close aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button></div>
+  <div class="row"><span class="ava" style="width:50px;height:50px"></span><div style="flex:1"><h3>Tire a sua dúvida</h3><p class="lead" style="margin:0;font-size:13px">Respostas rápidas sobre o passeio</p></div><button class="round" data-close aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button></div>
   <div class="chat" id="chat" aria-live="polite"><div class="msg">Oi! Qual é a sua dúvida?</div></div>
   <div class="asks" id="asks"></div>
   <button class="btn" data-zap><svg class="i"><use href="#zap"/></svg><span>Chamar no WhatsApp</span></button>
@@ -229,12 +252,14 @@ try{
   <div class="ch"><button class="pill" id="cback"><svg class="i"><use href="#back"/></svg><span>Voltar</span></button><img src="img/selo.webp" alt="Tonny da Gávea" width="66" height="66"><button class="pill" id="cexit"><span>Sair</span><svg class="i"><use href="#x"/></svg></button></div>
   <nav class="prog" id="prog" aria-label="Etapas"></nav>
   <button class="faixa" id="faixa"></button>
-  <div class="pv" id="pv"><img id="pvimg" src="data:," alt=""><svg class="edge" data-fill="var(--forest-d)"></svg></div>
+  <div class="pv"><img id="pvimg" src="data:," alt=""><svg class="edge" data-fill="var(--forest-d)"></svg></div>
   <div class="cb" id="cb" tabindex="-1"></div>
   <div class="cf" id="cf"><div><small id="clabel"></small><div class="price" id="total" aria-live="polite"></div></div><button class="btn" id="cnext"></button></div>
   <div class="veu" id="veu"></div>
   <aside class="nota" id="nota" aria-label="Seu pacote"></aside>
 </div>
+
+<dialog class="ver" id="ver" aria-label="Fotos do passeio"></dialog>
 
 <button class="toast" id="toast"></button>
 

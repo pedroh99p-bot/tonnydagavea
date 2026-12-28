@@ -1,6 +1,6 @@
 # Tonny da Gávea
 
-Site do guia Tonny da Gávea: página de venda e montador de pacote em 5 etapas (passeio, pessoas, dia, extras e reserva no Pix). Versões próprias para celular, tablet e computador, em português, inglês e espanhol, com modo claro e escuro. Em aparelhos com "Reduzir movimento" ligado, as transições viram fade.
+Site do guia Tonny da Gávea: página de venda e reserva em 3 etapas (passeio, pessoas e dia, reserva no Pix). Versões próprias para celular, tablet e computador, em português, inglês e espanhol, com modo claro e escuro. Em aparelhos com "Reduzir movimento" ligado, as transições viram fade.
 
 É um site estático, sem instalação. Para ver no computador:
 
@@ -14,10 +14,10 @@ Depois abra `http://localhost:8000`. Com `?teste` no endereço, o console confer
 
 | Arquivo | O que tem |
 |---|---|
-| `config.js` | WhatsApp, chave Pix, destino dos leads, preços, transporte, horários, dias sem vaga e vídeos |
-| `index.html` | Página |
+| `config.js` | WhatsApp, chave Pix, destino dos leads, preços, transporte, horários, dias sem vaga, vídeos, fotos de cada passeio e créditos |
+| `index.html` | Página, com o CSS mínimo da abertura embutido (a tela já nasce verde) |
 | `estilo.css` | Visual da página |
-| `montador.css` | Visual do montador, da abertura e do card de ajuda |
+| `montador.css` | Visual do montador |
 | `app.js` | Montador, traqueamento e animações |
 | `textos.js` | Traduções |
 
@@ -43,14 +43,12 @@ Este repositório é público: não coloque aqui lista de clientes nem senha.
 
 Eventos em `dataLayer`, com as UTMs da visita: `ver_pagina`, `abrir_reserva`, `etapa`, `escolher_passeio`, `preferencia`, `extra`, `lead`, `pix_gerado`, `pix_informado`, `whatsapp`.
 
+## Fotos
+
+- `img/c_*.webp`: capa do cartão. `img/g_*.webp`: prévia em carrossel (900 x 1125), listada em `fotos` de cada passeio.
+- Para trocar uma foto, substitua o arquivo com o mesmo nome. Se a foto nova for do Tonny, tire o autor antigo de `CREDITOS`.
+- `img/p_hero*.webp` precisa ser o primeiro quadro de `img/hero*.mp4`: é o que evita o pulo quando o vídeo entra.
+
 ## Créditos das fotos
 
-Recortadas a partir do Wikimedia Commons:
-
-- Pedra Bonita: Diego Baravelli, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- Pedra do Telégrafo: Jefferson Vieira de Melo, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- Pico da Tijuca: Halley Pacheco de Oliveira, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- Morro da Urca: Amgauna, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- Barco (ilustrativa): Marinha do Brasil, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
-
-As demais imagens e vídeos são do Tonny da Gávea.
+Autor, licença e link de cada foto ficam em `CREDITOS` (`config.js`) e aparecem no rodapé do site. São fotos do Wikimedia Commons e do Flickr com licença Creative Commons, recortadas, e fotos de apoio do Pexels. As demais imagens e vídeos são do Tonny da Gávea.

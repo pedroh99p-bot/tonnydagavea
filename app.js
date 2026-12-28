@@ -10,7 +10,7 @@ PC.addEventListener('change',()=>aberto()&&$('#cb').dataset.k!=='ok'&&draw());
 let lang='pt';
 
 /* ---------- pedido ---------- */
-const NOVO={step:0,max:0,tour:'',priv:false,n:2,exp:null,medo:null,alvo:null,carro:'nao',local:'',drone:false,fotos:false,day:'',hour:CONFIG.horarios[0],name:'',tel:'',nota:'',opt:false};
+const NOVO={step:0,max:0,tour:'',priv:false,n:2,exp:null,medo:null,alvo:null,carro:'nao',local:'',drone:false,fotos:false,day:'',hour:CONFIG.horarios[0],name:'',tel:'',opt:false};
 const S={...NOVO};
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const HOJE=iso(new Date());
@@ -21,7 +21,8 @@ try{
   for(const k in NOVO)if(k in g)S[k]=g[k];
   if(!TOURS[S.tour])S.tour='',S.step=S.max=0;
   if(!CARRO[S.carro])S.carro='nao';
-  if(S.day&&S.day<=HOJE)S.day='',S.step=Math.min(S.step,2),S.max=Math.min(S.max,2);
+  if(S.day<=HOJE)S.day='';
+  const teto=!S.tour?0:S.day?2:1;S.step=Math.min(S.step,teto);S.max=Math.min(S.max,teto);
 }catch{}
 
 const unit=(id=S.tour,n=S.n)=>{const t=TOURS[id];return S.priv&&t.priv?t.priv:t.tiers[Math.min(n,t.tiers.length)-1]};
@@ -29,8 +30,8 @@ const cars=()=>Math.ceil(S.n/TRANSPORTE.lugares);
 const carroV=(k=S.carro)=>CARRO[k].x*TRANSPORTE.valor*cars();
 const items=()=>[
   S.tour&&{i:'peak',t:TOURS[S.tour].t,d:`${S.n} × ${brl(unit())}`,v:unit()*S.n,go:'passeio'},
-  S.carro!=='nao'&&{i:'car',t:'Transporte',d:CARRO[S.carro].x>1?'Ida e volta':'Só a ida',v:carroV(),go:'extras'},
-  ...Object.keys(EXTRAS).filter(k=>S[k]).map(k=>({i:EXTRAS[k].i,t:EXTRAS[k].t,v:EXTRAS[k].v,go:'extras'}))].filter(Boolean);
+  S.carro!=='nao'&&{i:'car',t:'Transporte',d:CARRO[S.carro].t,v:carroV(),go:'reserva'},
+  ...Object.keys(EXTRAS).filter(k=>S[k]).map(k=>({i:EXTRAS[k].i,t:EXTRAS[k].t,v:EXTRAS[k].v,go:'reserva'}))].filter(Boolean);
 const total=()=>items().reduce((a,x)=>a+x.v,0);
 const sinal=()=>Math.round(total()*CONFIG.sinal*100)/100;
 const resto=()=>Math.round((total()-sinal())*100)/100;
@@ -86,7 +87,8 @@ $$('[data-lang]').forEach(b=>b.onclick=()=>{idioma(b.dataset.lang);guarda('idiom
 /* ---------- tema, faixa, bordas ---------- */
 const icTema=()=>$('#theme use').setAttribute('href',document.documentElement.dataset.theme==='dark'?'#sun':'#moon');
 $('#theme').onclick=()=>{const h=document.documentElement,d=h.dataset.theme!=='dark';d?h.dataset.theme='dark':delete h.dataset.theme;guarda('tema',d?'dark':'');icTema()};icTema();
-$('#tape').innerHTML=[['peak','130 subidas em 2026'],['helmet','Capacete'],['carab','Cadeirinha'],['rope','Corda'],['shield','Bombeiro civil'],['leafi','Mata Atlântica']].map(([i,t])=>`<span>${ic(i)}${t}</span>`).join('').repeat(6);
+$('#tape').innerHTML=[['shield','Guia bombeiro civil'],['helmet','Capacete'],['carab','Cadeirinha'],['rope','Corda na escalada'],['peak','130 subidas em 2026'],['rain','Choveu, não sobe']].map(([i,t])=>`<span>${ic(i)}<span>${t}</span></span>`).join('').repeat(6);
+const ritmo=()=>$('#tape').style.animationDuration=$('#tape').scrollWidth/2/32+'s'; // 32 px por segundo: dá para ler
 $$('.edge').forEach((s,n)=>{ // copa das árvores, desenhada por código
   let d='M0 64V40',x=0,k=n+3;
   while(x<2600){k=(k*37+11)%97;const r=16+k%22,y=26+k%18;d+=` Q${x+r/2} ${y-22} ${x+r} ${y}`;x+=r}
@@ -94,31 +96,39 @@ $$('.edge').forEach((s,n)=>{ // copa das árvores, desenhada por código
   s.innerHTML=`<path d="${d} L2600 64Z" style="fill:${s.dataset.fill}"/>`;
 });
 
-/* ---------- abertura: a cortina sai quando a logo e a foto já chegaram ---------- */
-const raiz=document.documentElement, hv=$('.hero video');
+/* ---------- abertura: a tela verde sai quando a foto do hero já chegou; o vídeo entra por cima da foto, que é o primeiro quadro dele ---------- */
+const raiz=document.documentElement, hv=$('.hero video'), LARGO=matchMedia('(min-width:700px)');
+const roda=()=>hv.play().catch(()=>{});
+hv.onplaying=()=>hv.classList.add('on');
+const filme=()=>{hv.classList.remove('on');hv.src=LARGO.matches?'img/hero_pc.mp4':'img/hero.mp4';roda()};
+LARGO.addEventListener('change',filme);
+document.addEventListener('visibilitychange',()=>document.hidden||roda());
+addEventListener('pointerdown',()=>hv.paused&&roda(),{passive:true}); // iPhone em modo de pouca energia só libera vídeo depois de um toque
 (async()=>{
   if(raiz.classList.contains('intro')){
-    const capa=new Image();capa.src=hv.poster;
-    await Promise.race([Promise.all([$('#cur img').decode(),capa.decode(),document.fonts?.ready,wait(500)]).catch(()=>{}),wait(3000)]);
-    raiz.classList.add('sai');await wait(550);raiz.classList.remove('intro','sai');
+    await Promise.race([Promise.all([$('.hero img').decode(),document.fonts?.ready,wait(1250)]).catch(()=>{}),wait(4000)]);
+    raiz.classList.add('sai');setTimeout(()=>raiz.classList.remove('intro','sai'),460);
   }
-  // o vídeo só começa a baixar depois que a página já está pronta
-  if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r,{once:true}));
-  if(!navigator.connection?.saveData)hv.play().catch(()=>{});
+  ritmo();filme();
 })();
-matchMedia('(min-width:700px)').addEventListener('change',e=>{hv.poster=e.matches?'img/p_hero_pc.webp':'img/p_hero.webp';[hv,$('.bgv')].forEach(v=>v.load());hv.play().catch(()=>{})});
-let pausado=false;
-$('#pause').onclick=()=>{pausado=!hv.paused;pausado?hv.pause():hv.play();$('#pause use').setAttribute('href',pausado?'#play':'#pause')};
+addEventListener('load',ritmo);
 
 /* ---------- blocos da página ---------- */
-$('#catalog').innerHTML=Object.entries(TOURS).filter(([,t])=>!t.main).map(([id,t])=>`<button class="pc" data-book="${id}"><img src="${t.img}" alt="" loading="lazy"><span class="lvl">${t.lvl}</span><div><b>${t.t}</b><span>${t.d}</span><strong>${brl(t.tiers.at(-1))}</strong></div></button>`).join('');
+$('#catalog').innerHTML=Object.entries(TOURS).map(([id,t])=>`<article class="pc${t.main?' main':''} rv"><button class="ph" data-ver="${id}"><img src="${t.capa}" alt="${t.t}" loading="lazy">${t.main?'<span class="badge">O mais pedido</span>':''}<span class="vf">${ic('cam')}<span>Ver fotos</span></span></button><button class="bd" data-book="${id}"><b>${t.t}</b><span class="d">${t.d}</span><span class="pe2"><strong>${t.tiers.length>1?'<small>a partir de</small> ':''}${brl(t.tiers.at(-1))}</strong><em>Reservar</em></span></button></article>`).join('');
+$('#pepasseios').innerHTML=Object.entries(TOURS).map(([id,t])=>`<button data-ver="${id}">${t.t}</button>`).join('');
+$('#creditos').innerHTML=CREDITOS.map(([o,a,l,u])=>`<a href="${u}" target="_blank" rel="noopener">${o}: ${a}</a> (${l})`).join(' · ')+'. <span>Outras fotos de apoio: Pexels. Imagens recortadas. Vídeos e fotos da Pedra da Gávea: Tonny da Gávea.</span>';
 $('#teaser').innerHTML=PERG[0].o.map((t,v)=>`<button class="tile" data-quiz="exp:${v}">${ic(PERG[0].i[v])}<span>${t}</span></button>`).join('');
 $('#acao').innerHTML=ACAO.map(a=>`<div class="clip">${a.v?`<video src="${a.v}" data-poster="${a.img}" preload="none" muted loop playsinline></video>`:`<img src="${a.img}" alt="Tonny com um cliente" loading="lazy">`}<p>${a.t}</p></div>`).join('');
-function extras(){
+/* cartões de extra: os mesmos na página e na reserva */
+function cartoesExtra(){
   const x=(id,i,t,d,v,on,img)=>`<button class="x" data-x="${id}" aria-pressed="${on}"><span class="th">${img?`<img src="${img}" alt="" loading="lazy">`:ic(i)}</span><div class="xt"><b>${t}</b><span>${d}</span></div><em>+${v}</em></button>`;
-  pinta($('#extras'),x('carro','car','Transporte',S.carro==='ida'?'Um carro busca você e leva até a trilha':'Um carro busca você e traz de volta',brl(carroV(S.carro==='nao'?'volta':S.carro)),S.carro!=='nao')
-   +Object.entries(EXTRAS).map(([k,e])=>x(k,e.i,e.t,e.d,brl(e.v),S[k],e.img)).join(''));
-  $$('#extras [data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;if(k==='carro')S.carro=S.carro==='nao'?'volta':'nao';else S[k]=!S[k];save();extras();track('extra',{extra:k})});
+  return Object.entries(EXTRAS).map(([k,e])=>x(k,e.i,e.t,e.d,brl(e.v),S[k],e.img)).join('')
+   +x('carro','car','Transporte',S.carro==='ida'?'Um carro busca você e leva até o passeio':'Um carro busca você e traz de volta',brl(carroV(S.carro==='nao'?'volta':S.carro)),S.carro!=='nao');
+}
+function liga(k){if(k==='carro')S.carro=S.carro==='nao'?'volta':'nao';else S[k]=!S[k];save();track('extra',{extra:k})}
+function extras(){
+  pinta($('#extras'),cartoesExtra());
+  $$('#extras [data-x]').forEach(b=>b.onclick=()=>{liga(b.dataset.x);extras()});
   translate($('#extras'));
 }
 /* troca só o que mudou na tela: sem piscar foto, sem perder foco nem digitação */
@@ -142,17 +152,17 @@ const olha=(alvos,fn,op)=>{const o=new IntersectionObserver(es=>es.forEach(e=>fn
 olha($$('.rv,#stage'),(e,o)=>{if(!e.isIntersecting)return;e.target.classList.add('in');o.unobserve(e.target);if(e.target.id==='stage')e.target.querySelectorAll('[data-count]').forEach(countUp)},{threshold:.1});
 olha($$('video[data-poster]'),(e,o)=>{if(e.isIntersecting){e.target.poster=e.target.dataset.poster;o.unobserve(e.target)}},{rootMargin:'700px'});
 olha($$('video').filter(v=>v!==hv),e=>e.isIntersecting?e.target.play().catch(()=>{}):e.target.pause(),{threshold:.25});
-olha([hv],e=>{if(!hv.currentTime||pausado)return;e.isIntersecting?hv.play().catch(()=>{}):hv.pause()});
+olha([hv],e=>{if(hv.src)e.isIntersecting?roda():hv.pause()});
 olha([$('.tape')],e=>$('#tape').style.animationPlayState=e.isIntersecting?'running':'paused');
 function setTab(n){$('#ind').style.transform=`translateX(${n*100}%)`;$$('.tabs button').forEach((b,i)=>b.setAttribute('aria-current',i===n))}
-const secoes=$$('#app>section');
-olha(secoes,e=>{ // a seção que cruza o meio da tela manda no menu e no card de ajuda
+const secoes=$$('#app>section,#app>footer');
+olha(secoes,e=>{ // a seção que cruza o meio da tela manda no menu
   if(!e.isIntersecting)return;
   const s=e.target;
   if(s.dataset.tab)setTab(+s.dataset.tab);
   const n=$(`.nav [data-go="#${s.id}"]`);
   if(n||s.id==='inicio')$$('.nav button').forEach(b=>b.setAttribute('aria-current',b===n));
-  $('#buddy').classList.toggle('off',secoes.indexOf(s)<2||s.id==='duvidas'&&!PC.matches); // nas dúvidas do celular ele taparia as respostas
+  if(secoes.indexOf(s)>1)dica();
 },{rootMargin:'-49% 0px -50%'});
 /* a botinha anda em cima da trilha */
 const rota=$('#rota'), pts=Array.from({length:201},(_,i)=>rota.getPointAtLength(rota.getTotalLength()*i/200));
@@ -191,7 +201,6 @@ function mensagem(abre){
    S.carro!=='nao'&&`Buscar em: ${S.local||'a combinar'}`,
    `Total: ${brl(total())} · Reserva: ${brl(sinal())}`,
    respostas().length&&'\nSobre mim\n'+respostas().map(p=>`${p.q} ${p.o[S[p.k]]}`).join('\n'),
-   S.nota.trim()&&`\nRecado: ${S.nota.trim()}`,
    `\nNome: ${S.name.trim()} · WhatsApp: ${S.tel}`,lang!=='pt'&&`Idioma: ${lang.toUpperCase()}`].filter((x,i)=>x||i===1).join('\n');
 }
 
@@ -204,23 +213,44 @@ function sheet(on){$('#sheet').classList.toggle('on',on);$('#shade').classList.t
     $('#chat').insertAdjacentHTML('beforeend',`<div class="msg me">${q.textContent}</div>`);
     setTimeout(()=>{$('#chat').insertAdjacentHTML('beforeend',`<div class="msg">${a.textContent}</div>`);$('#chat').scrollTop=1e5},300);$('#chat').scrollTop=1e5});
 }}
-$$('[data-help]').forEach(b=>b.onclick=()=>sheet(true));
+$$('[data-help]').forEach(b=>b.onclick=()=>{escondeDica();sheet(true)});
 $('#shade').onclick=()=>sheet(false);$('[data-close]').onclick=()=>sheet(false);
-/* o card de ajuda só encolhe para a foto se a pessoa fechar */
-try{if(sessionStorage.ajuda)$('#buddy').classList.add('mini')}catch{}
-$('#bfecha').onclick=()=>{$('#buddy').classList.add('mini');try{sessionStorage.ajuda=1}catch{}};
-
-/* ---------- cortina com a logo ---------- */
-async function cortina(texto,meio){
-  const c=$('#cur');
-  $('#curt').textContent=texto;delete $('#curt').firstChild._pt;translate(c);
-  c.className='cur';c.offsetWidth;c.classList.add('in');
-  await wait(430);meio();await wait(380);
-  c.className='cur out';await wait(520);c.className='cur';
+/* aviso que sobe da aba Dúvidas uma vez por visita e some quando a barrinha enche */
+let dicaFoi=false;
+const escondeDica=()=>{const d=$('#dica');d.classList.remove('on');d.inert=true};
+function dica(){
+  if(dicaFoi||aberto()||$('#ver').open||$('#sheet').classList.contains('on'))return;
+  dicaFoi=true;const d=$('#dica');d.inert=false;d.classList.add('on');
+  d.querySelector('i').onanimationend=escondeDica;
 }
 
+/* ---------- prévia do passeio: fotos em carrossel ---------- */
+const ver=$('#ver');
+function previa(id){
+  const t=TOURS[id], n=t.fotos.length;
+  ver.innerHTML=`<div class="vf2"><div class="vr">${t.fotos.map(([f,l],i)=>`<figure><img src="img/g_${f}.webp" alt="" width="900" height="1125"><figcaption>${l}</figcaption></figure>`).join('')}</div>
+    <button class="seta" data-p="-1" aria-label="Foto anterior">${ic('back')}</button><button class="seta" data-p="1" aria-label="Próxima foto">${ic('back')}</button>
+    <div class="pts">${t.fotos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>
+   <div class="vt"><h3>${t.t}</h3><p>${t.d}</p><p class="nivel">${ic(t.mar?'boat':'boot')}<span>${t.lvl}</span></p>
+    <div class="vb"><div class="price">${t.tiers.length>1?'<small>a partir de</small>':'<small>por pessoa</small>'}${brl(t.tiers.at(-1))}</div><button class="btn" id="vreserva"><span>Reservar</span></button></div></div>
+   <button class="round vx" aria-label="Fechar">${ic('x')}</button>`;
+  translate(ver);
+  const tr=ver.querySelector('.vr'), pts=[...ver.querySelectorAll('.pts i')], set=[...ver.querySelectorAll('.seta')];
+  const onde=()=>Math.round(tr.scrollLeft/tr.clientWidth);
+  const marca=()=>{const k=onde();pts.forEach((p,i)=>p.classList.toggle('on',i===k));set[0].disabled=!k;set[1].disabled=k===n-1};
+  tr.onscroll=marca;set.forEach(b=>b.onclick=()=>tr.scrollTo({left:(onde()+ +b.dataset.p)*tr.clientWidth,behavior:calm?'auto':'smooth'}));
+  ver.onkeydown=e=>{const p={ArrowLeft:-1,ArrowRight:1}[e.key];if(p){e.preventDefault();set[p<0?0:1].click()}};
+  ver.querySelector('.vx').onclick=fechaVer;
+  ver.querySelector('#vreserva').onclick=()=>{ver.close();escolhe(id);aberto()?ir('dia'):abrir('dia')};
+  escondeDica();ver.showModal();marca();track('ver_fotos',{passeio:id});
+  if(!hist){history.pushState({montador:1},'');hist=true}
+}
+function fechaVer(){ver.close();if(hist&&!aberto()){hist=false;history.back()}}
+ver.oncancel=e=>{e.preventDefault();fechaVer()};
+ver.onclick=e=>e.target===ver&&fechaVer();
+
 /* ---------- montador ---------- */
-const PASSOS=[['passeio','Passeio'],['pessoas','Pessoas'],['dia','Dia'],['extras','Extras'],['reserva','Reserva']];
+const PASSOS=[['passeio','Passeio'],['dia','Dia'],['reserva','Reserva']];
 const passo=()=>PASSOS[S.step][0];
 const aberto=()=>$('#cfg').classList.contains('on');
 const LOC={pt:'pt-BR',en:'en-US',es:'es-ES'};
@@ -238,7 +268,7 @@ const linhas=()=>{
   const it=items(), l=(i,t,d,v,go)=>`<button data-ir="${go}">${ic(i)}<span class="tx"><span>${t}</span>${d?`<span class="d">${d}</span>`:''}</span>${v?`<strong>${brl(v)}</strong>`:''}<u>trocar</u></button>`;
   const [t,...mais]=it;
   return !t?'':l(t.i,t.t,t.d,t.v,t.go)
-   +(S.max>0?l('many',pess(),TOURS[S.tour].priv?(S.priv?'Privativo':'Em grupo'):'',0,'pessoas'):'')
+   +(S.max>0?l('many',pess(),TOURS[S.tour].priv?(S.priv?'Privativo':'Em grupo'):'',0,'dia'):'')
    +(S.day?l('cal',`${dataTxt()} · ${S.hour}`,'',0,'dia'):'')
    +mais.map(x=>l(x.i,x.t,x.d,x.v,x.go)).join('')
    +`<div class="tt"><span>Total</span><strong>${brl(total())}</strong></div>`;
@@ -246,46 +276,36 @@ const linhas=()=>{
 
 const TELA={
 passeio(){
-  const cartao=(id,sel)=>{const t=TOURS[id];return op(`data-tour="${id}"`,S.tour===id,{id,img:t.img,t:t.t,sel,d:`<span>${t.lvl}</span> · <span>${t.d}</span>`,v:`${t.tiers.length>1?'<span>a partir de</span> ':''}${brl(t.tiers.at(-1))}`})};
+  const cartao=id=>{const t=TOURS[id];return `<div class="opw" data-id="${id}">${op(`data-tour="${id}"`,S.tour===id,{img:t.capa,t:t.t,d:t.d,v:`${t.tiers.length>1?'<span>a partir de</span> ':''}${brl(t.tiers.at(-1))}`})}<button class="mini" data-ver="${id}" aria-label="Ver fotos: ${t.t}">${ic('cam')}</button></div>`};
   const [sim,outros]=ordem();
-  return head('Escolha o passeio','Valor por pessoa. Dá para trocar quando quiser.')
+  return head('Escolha o passeio')
    +`<div class="ajuda ${ajuda?'on':''}"><button id="ajuda" aria-expanded="${ajuda}"><span class="ava"></span><span class="tx"><b>Não sabe qual escolher?</b><small>Responda 3 perguntas rápidas</small></span>${ic('back')}</button>
-     <div class="abre" ${ajuda?'':'inert'}><div class="pergs">${PERG.map(p=>`<fieldset><legend>${p.q}</legend><div class="chips">${p.o.map((o,v)=>`<button data-r="${p.k}:${v}" ${pr(S[p.k]===v)}>${o}</button>`).join('')}</div></fieldset>`).join('')}${sim.length?`<button id="ver"><span>Ver o que combina comigo</span>${ic('back')}</button>`:''}</div></div></div>
-    <div class="lista">${sim.length?`<h3 data-id="h1">Combina com você</h3>${sim.map(id=>cartao(id)).join('')}<h3 data-id="h2">Todos os outros</h3>`:''}${outros.map(id=>cartao(id)).join('')}</div>`;
-},
-pessoas(){
-  const t=TOURS[S.tour], cada=v=>`${brl(v)} <span>por pessoa</span>`;
-  return head('Quantas pessoas vão?')
-   +`<div class="stepper"><button data-n="-1" aria-label="Menos uma pessoa" ${S.n<2?'disabled':''}>−</button><b>${pess()}</b><button data-n="1" aria-label="Mais uma pessoa" ${S.n>11?'disabled':''}>+</button></div>`
-   +(t.priv?`<h3>Como vocês querem ir?</h3><div class="ops">${op('data-priv="false"',!S.priv,{i:'many',t:'Em grupo',d:'Você divide a trilha com outras pessoas.',v:cada(t.tiers[Math.min(S.n,t.tiers.length)-1])})}${op('data-priv="true"',S.priv,{i:'shield',t:'Privativo',d:'O Tonny só para você e a sua turma.',v:cada(t.priv)})}</div>`
-     +(S.priv||S.n>=t.tiers.length?'':'<p class="fine">Em grupo, com 3 ou mais pessoas, sai mais barato para cada um.</p>')
-    :`<p class="fine">${cada(unit())}</p>`)
-   +(S.tour==='gavea'&&(S.exp===0||S.medo===2)?`<div class="aviso">${ic('heart')}<p><span>A Gávea é puxada e tem escalada. Se bater a dúvida, fale com o Tonny ou veja uma mais leve.</span> <button data-ir="passeio">Ver outros passeios</button></p></div>`:'');
+     <div class="abre" ${ajuda?'':'inert'}><div class="pergs">${PERG.map(p=>`<fieldset><legend>${p.q}</legend><div class="chips">${p.o.map((o,v)=>`<button data-r="${p.k}:${v}" ${pr(S[p.k]===v)}>${o}</button>`).join('')}</div></fieldset>`).join('')}${sim.length?`<button id="ver3"><span>Ver o que combina comigo</span>${ic('back')}</button>`:''}</div></div></div>
+    <div class="lista">${sim.length?`<h3 data-id="h1">Combina com você</h3>${sim.map(cartao).join('')}<h3 data-id="h2">Todos os outros</h3>`:''}${outros.map(cartao).join('')}</div>`;
 },
 dia(){
-  const h=new Date(), m=new Date(h.getFullYear(),h.getMonth()+mes,1), fim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+  const t=TOURS[S.tour], cada=v=>`${brl(v)} <span>por pessoa</span>`, h=new Date(), m=new Date(h.getFullYear(),h.getMonth()+mes,1), fim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
   let c=['D','S','T','Q','Q','S','S'].map(d=>`<s>${d}</s>`).join('')+'<span></span>'.repeat(m.getDay());
   for(let d=1;d<=fim;d++){const k=iso(new Date(m.getFullYear(),m.getMonth(),d));c+=`<button data-day="${k}" ${pr(S.day===k)} ${k<=HOJE||CONFIG.bloqueados.includes(k)?'disabled':''}>${d}</button>`}
-  return head('Escolha o dia','O Tonny confirma a data no WhatsApp.')+`<div class="cols"><div><div class="calh"><button data-mes="-1" aria-label="Mês anterior" ${mes?'':'disabled'}>${ic('back')}</button><h3>${m.toLocaleDateString(LOC[lang],{month:'long',year:'numeric'})}</h3><button data-mes="1" aria-label="Próximo mês" ${mes>4?'disabled':''}>${ic('back')}</button></div><div class="cal">${c}</div></div>`
-   +`<div><h3>Horário de início</h3><div class="hrs">${CONFIG.horarios.map(x=>`<button data-hour="${x}" ${pr(S.hour===x)}>${x}</button>`).join('')}</div></div></div>`;
-},
-extras(){
-  const mar=TOURS[S.tour].mar, onde=d=>mar?d.replace('início da trilha','local de embarque'):d;
-  return head('Precisa de transporte?','Um carro leva você até o passeio. É opcional.')
-  +`<div class="ops tres">${Object.entries(CARRO).map(([k,c])=>op(`data-carro="${k}"`,S.carro===k,{i:c.i,t:c.t,d:onde(c.d),v:c.x?'+'+brl(carroV(k)):''})).join('')}</div>`
-  +`<div class="abre ${S.carro==='nao'?'':'on'}" ${S.carro==='nao'?'inert':''}><div class="onde"><label for="local">Onde o carro busca você?</label><div class="field">${ic('pin')}<input id="local" data-in="local" autocomplete="street-address" placeholder="Hotel, hostel ou endereço"></div><p class="fine">${cars()>1?`${cars()} <span>carros para o seu grupo.</span>`:'<span>1 carro, até 4 pessoas.</span>'} <span>Se for do aeroporto, o Tonny confirma o valor.</span></p></div></div>`
-  +`<h3>Quer guardar esse dia?</h3><div class="ops">${Object.entries(EXTRAS).map(([k,x])=>op(`data-ex="${k}"`,S[k],{img:x.img,t:x.t,d:x.d,v:'+'+brl(x.v)})).join('')}</div>`;
+  const jeito=(priv,nome,v)=>`<button data-priv="${priv}" ${pr(S.priv===priv)}><b>${nome}</b><small>${cada(v)}</small></button>`;
+  return head('Quantos vão e quando?')
+   +`<div class="cols"><div class="gente"><div class="stepper"><button data-n="-1" aria-label="Menos uma pessoa" ${S.n<2?'disabled':''}>−</button><b>${pess()}</b><button data-n="1" aria-label="Mais uma pessoa" ${S.n>11?'disabled':''}>+</button></div>`
+   +(t.priv?`<div class="jeito">${jeito(false,'Em grupo',t.tiers[Math.min(S.n,t.tiers.length)-1])}${jeito(true,'Só a minha turma',t.priv)}</div>`:`<p class="fine">${cada(unit())}</p>`)
+   +(S.tour==='gavea'&&(S.exp===0||S.medo===2)?`<div class="aviso">${ic('heart')}<p><span>A Gávea é puxada e tem escalada. Se bater a dúvida, fale com o Tonny ou veja uma mais leve.</span> <button data-ir="passeio">Ver outros passeios</button></p></div>`:'')
+   +`</div><div class="quando"><div class="calh"><button data-mes="-1" aria-label="Mês anterior" ${mes?'':'disabled'}>${ic('back')}</button><h3>${m.toLocaleDateString(LOC[lang],{month:'long',year:'numeric'})}</h3><button data-mes="1" aria-label="Próximo mês" ${mes>4?'disabled':''}>${ic('back')}</button></div><div class="cal">${c}</div></div>`
+   +`<div class="hora"><h3>Horário de início</h3><div class="hrs">${CONFIG.horarios.map(x=>`<button data-hour="${x}" ${pr(S.hour===x)}>${x}</button>`).join('')}</div></div></div>`;
 },
 reserva(){
   if(pix){const cod=codigoPix();return head('Pague e garanta a sua data',`${TOURS[S.tour].t} · ${pess()} · ${dataTxt()} · ${S.hour}`)
     +`<div class="cols pagar"><div class="pixv"><small>Valor da reserva</small><b>${brl(sinal())}</b>${CONFIG.pix.chave?'':qrSimulado()+'<small>Demonstração. Este código não cobra nada.</small>'}</div>
       <div><button class="btn verde" id="copy"><span>Copiar código Pix</span></button><p class="cod">${esc(cod)}</p>
       <ol class="ol"><li><span>Abra o app do seu banco e escolha Pix.</span></li><li><span>${CONFIG.pix.chave?'Cole o código e confirme o pagamento.':'Cole o código ou leia o QR Code.'}</span></li><li><span>Volte aqui e toque em Já paguei.</span></li></ol></div></div>`}
-  return head('Confira e reserve',PC.matches?'O seu pacote está aí do lado. Agora é só deixar o seu contato.':'')
-   +`<div class="resumo">${linhas()}</div>`
-   +`<div class="paga"><div><span>Você paga agora, no Pix</span><b>${brl(sinal())}</b></div><div><span>No dia do passeio</span><b>${brl(resto())}</b></div></div>`
-   +`<h3>Quem vai receber a confirmação?</h3>`+(contatoOk()&&!trocouContato?`<div class="resumo sempre"><button id="mudar">${ic('one')}<span class="tx"><span>${esc(S.name)}</span><span class="d">${esc(S.tel)}</span></span><u>trocar</u></button></div><p class="err" id="err"></p>`:contato())
-   +`<div class="field area">${ic('ask')}<textarea data-in="nota" placeholder="Quer avisar algo ao Tonny? (opcional)" aria-label="Recado para o Tonny"></textarea></div>
+  const vai=S.carro!=='nao';
+  return head('Para quem é a reserva?')
+   +(contatoOk()&&!trocouContato?`<div class="resumo"><button id="mudar">${ic('one')}<span class="tx"><span>${esc(S.name)}</span><span class="d">${esc(S.tel)}</span></span><u>trocar</u></button></div><p class="err" id="err" role="alert"></p>`:contato())
+   +`<h3>Quer somar algo? <small>É opcional</small></h3><div class="xs">${cartoesExtra()}</div>
+    <div class="abre ${vai?'on':''}" ${vai?'':'inert'}><div class="onde"><div class="chips">${['volta','ida'].map(k=>`<button data-carro="${k}" ${pr(S.carro===k)}>${CARRO[k].t}</button>`).join('')}</div><div class="field">${ic('pin')}<input id="local" data-in="local" autocomplete="street-address" placeholder="Onde o carro busca você?" aria-label="Onde o carro busca você?"></div>${cars()>1?`<p class="fine">${cars()} <span>carros para o seu grupo.</span></p>`:''}</div></div>`
+   +`<div class="paga"><div><span>Você paga agora, no Pix</span><b>${brl(sinal())}</b></div><div><span>No dia do passeio</span><b>${brl(resto())}</b></div></div>
     <label class="check"><input type="checkbox" id="optin" ${S.opt?'checked':''}><span>Quero receber novas datas e ofertas no WhatsApp.</span></label>
     <button class="alt" id="antes">${ic('zap','color:#1FA855;--duo:#25D366')}<span>Prefiro falar com o Tonny antes</span></button><p class="fine">Valores para referência. O Tonny confirma tudo no WhatsApp.</p>`;
 }};
@@ -309,12 +329,12 @@ function draw(back){
   S.max=Math.max(S.max,S.step);
   const p=passo(), t=TOURS[S.tour], cb=$('#cb'), key=p+(pix?'pix':'');
   pinta($('#prog'),PASSOS.map(([k,nome],n)=>`<button data-ir="${k}" class="${n<S.step?'done':n===S.step?'now':''}" ${n>S.max||!t&&n?'disabled':''} ${n===S.step?'aria-current="step"':''}><i>${n<S.step?ic('ok'):n+1}</i><span>${nome}</span></button>`).join(''));
-  pinta($('#faixa'),t?`<img src="${t.img}" alt=""><span class="tx"><b>${t.t}</b><small>${[S.max>0&&pess(),S.day&&`${dataTxt({day:'numeric',month:'short'})} · ${S.hour}`].filter(Boolean).join(' · ')||'<span>Toque em Continuar</span>'}</small></span><u>ver pacote</u>`:`${ic('peak')}<span class="tx"><b>Seu pacote</b><small><span>O que você escolher aparece aqui</span></small></span>`);
+  pinta($('#faixa'),t?`<img src="${t.capa}" alt=""><span class="tx"><b>${t.t}</b><small>${[pess(),S.day&&`${dataTxt({day:'numeric',month:'short'})} · ${S.hour}`].filter(Boolean).join(' · ')}</small></span><u>ver pacote</u>`:`${ic('peak')}<span class="tx"><b>Seu pacote</b><small><span>O que você escolher aparece aqui</span></small></span>`);
   $('#faixa').disabled=!t;
   pinta($('#nota'),`<h3><span>Seu pacote</span><button class="fx" id="nfecha" aria-label="Fechar">${ic('x')}</button></h3>${linhas()||'<p>O que você escolher aparece aqui</p>'}`);
-  const src=t?t.img:'img/p_hero.webp', im=$('#pvimg');
+  const src=t?`img/g_${t.fotos[0][0]}.webp`:'img/p_hero.webp', im=$('#pvimg');
   if(PC.matches&&im.getAttribute('src')!==src){im.src=src;im.classList.remove('sw');im.offsetWidth;im.classList.add('sw')}
-  $('#cfg').classList.toggle('fim',p==='reserva');
+  $('#cfg').classList.toggle('vazio',!t);$('#cfg').classList.toggle('pagando',pix);
   if(cb.dataset.k===key)pinta(cb,TELA[p]());
   else{cb.dataset.k=key;cb.classList.toggle('back',!!back);cb.innerHTML=TELA[p]();cb.scrollTop=0;track('etapa',{passo:key,passeio:S.tour})}
 
@@ -322,14 +342,15 @@ function draw(back){
   $$('#cb [data-in]').forEach(e=>{if(e!==document.activeElement)e.value=S[e.dataset.in];e.oninput=()=>{S[e.dataset.in]=e.value;save()};if(e.tagName==='INPUT')e.onkeydown=k=>k.key==='Enter'&&next()});
   on('[data-ir]',d=>ir(d.ir));
   on('#nfecha',()=>pacote(false));
-  on('[data-tour]',d=>{if(S.tour!==d.tour)track('escolher_passeio',{passeio:d.tour});S.tour=d.tour;draw()});
+  on('[data-tour]',d=>{escolhe(d.tour);ir('dia')}); // escolheu, já segue
+  on('[data-ver]',d=>previa(d.ver));
+  on('[data-x]',d=>{liga(d.x);draw()});
   on('#ajuda',()=>{ajuda=!ajuda;draw()});
   on('[data-r]',d=>{const [k,v]=d.r.split(':');S[k]=S[k]===+v?null:+v;track('preferencia',{[k]:S[k]});draw()});
-  on('#ver',()=>rolaAte($('#cb .lista'),10));
+  on('#ver3',()=>rolaAte($('#cb .lista'),10));
   on('[data-n]',d=>{S.n=Math.min(12,Math.max(1,S.n+ +d.n));draw()});
   on('[data-priv]',d=>{S.priv=d.priv==='true';draw()});
   on('[data-carro]',d=>{S.carro=d.carro;track('extra',{extra:'transporte_'+d.carro});draw()});
-  on('[data-ex]',d=>{S[d.ex]=!S[d.ex];track('extra',{extra:d.ex});draw()});
   on('[data-mes]',d=>{mes+=+d.mes;draw()});
   on('[data-day]',d=>{S.day=d.day;draw()});
   on('[data-hour]',d=>{S.hour=d.hour;draw()});
@@ -340,14 +361,16 @@ function draw(back){
   if($('#optin'))$('#optin').onchange=e=>{S.opt=e.target.checked;save()};
 
   const fim=p==='reserva';
-  pinta($('#clabel'),`<span>${fim?'Valor da reserva':'Total'}</span>`);
+  pinta($('#clabel'),`<span>${fim?'Você paga agora':'Total'}</span>`);
   $('#total').textContent=t?brl(fim?sinal():total()):'R$ –';
   $('#cnext').innerHTML=`<span>${pix?'Já paguei':fim?'Reservar':'Continuar'}</span>`;
   $('#cnext').setAttribute('aria-disabled',p==='passeio'&&!t||p==='dia'&&!S.day);
   $('#cback').style.visibility=S.step||pix?'':'hidden';
   translate($('#cfg'));save();
 }
-function ir(nome){const i=PASSOS.findIndex(x=>x[0]===nome),volta=i<S.step||pix;S.step=i;pix=false;pacote(false);draw(volta)}
+// o calendário abre no mês do dia escolhido; sem dia, pula para o próximo mês quando este está no fim
+const mesInicial=()=>{const h=new Date(),d=S.day?new Date(S.day+'T12:00'):new Date(h.getFullYear(),h.getMonth(),h.getDate()+4);return (d.getFullYear()-h.getFullYear())*12+d.getMonth()-h.getMonth()};
+function ir(nome){if(nome==='dia')mes=mesInicial();const i=PASSOS.findIndex(x=>x[0]===nome),volta=i<S.step||pix;S.step=i;pix=false;pacote(false);draw(volta)}
 /* resumo que sobe no celular; no computador ele já fica ao lado */
 function pacote(on){$('#nota').classList.toggle('on',on);$('#veu').classList.toggle('on',on)}
 $('#faixa').onclick=()=>pacote(true);$('#veu').onclick=()=>pacote(false);
@@ -364,31 +387,30 @@ function valida(){
 }
 function next(){
   const p=passo();
-  if(p==='passeio'&&!S.tour)return treme('#cb .lista');
-  if(p==='dia'&&!S.day)return treme('.cal');
+  if(!S.tour)return treme('#cb .lista');
+  if(p==='dia'&&!S.day)return rolaAte($('.calh'),10),treme('.cal');
   if(p!=='reserva')return ir(PASSOS[S.step+1][0]);
   if(!pix){if(!valida())return;trocouContato=false;lead('pedido');pix=true;track('pix_gerado',{total:total(),sinal:sinal()});return draw()}
-  pronto();
+  pronto();$('#env').click(); // já abre o WhatsApp com o pacote escrito
 }
 function pronto(){
   track('pix_informado',{sinal:sinal()});
   $('#cfg').classList.add('acabou');$('#cback').style.visibility='hidden';
   $('#cb').dataset.k='ok';$('#cb').scrollTop=0;
-  $('#cb').innerHTML=`<div class="pronto"><div class="seal">${ic('ok')}</div><h2>Agora avise o Tonny</h2><p class="lead">Mande o comprovante no WhatsApp. O seu pacote já vai escrito na mensagem e ele confirma a data por lá.</p><p class="quando">${dataTxt()} · ${S.hour}</p><button class="btn" id="env">${ic('zap')}<span>Enviar comprovante</span></button><button class="alt" id="fim"><span>Voltar ao início</span></button></div>`;
+  $('#cb').innerHTML=`<div class="pronto"><div class="seal">${ic('ok')}</div><h2>Quase lá!</h2><p class="lead">Envie a mensagem que abriu no WhatsApp, com o comprovante. O Tonny confirma a data por lá.</p><p class="quando">${dataTxt()} · ${S.hour}</p><button class="btn" id="env">${ic('zap')}<span>Abrir o WhatsApp de novo</span></button><button class="alt" id="fim"><span>Voltar ao início</span></button></div>`;
   translate($('#cb'));
   $('#env').onclick=()=>zap(mensagem('Oi, Tonny! Fiz a minha reserva pelo site. Segue o comprovante.'),'pedido');
   $('#fim').onclick=fechar;
 }
 let foco, hist=false;
-const fundo=on=>['#app','.tabs','#buddy'].forEach(s=>$(s).inert=on);
+const fundo=on=>['#app','.tabs'].forEach(s=>$(s).inert=on);
 /* passo: nome da etapa em que abre; sem ele, volta para onde parou */
 function abrir(onde){
   foco=document.activeElement;track('abrir_reserva',{passeio:S.tour});sheet(false);$('#toast').classList.remove('on');
-  return cortina('Bora montar o seu dia',()=>{
-    $('#cfg').classList.remove('acabou');$('#cb').dataset.k='';ir(onde||passo());
-    $('#cfg').classList.add('on');document.body.style.overflow='hidden';fundo(true);$('#cb').focus({preventScroll:true});
-    if(!hist){history.pushState({montador:1},'');hist=true}
-  });
+  escondeDica();
+  $('#cfg').classList.remove('acabou');$('#cb').dataset.k='';ir(onde||passo());
+  $('#cfg').classList.add('on');document.body.style.overflow='hidden';fundo(true);$('#cb').focus({preventScroll:true});
+  if(!hist){history.pushState({montador:1},'');hist=true}
 }
 function fechar(){
   if(!aberto())return;
@@ -405,15 +427,17 @@ function voltar(){
   return true;
 }
 /* o botão "voltar" do celular volta uma etapa, em vez de sair do site */
-addEventListener('popstate',()=>{if(!aberto()||!hist)return;hist=false;if(voltar()){history.pushState({montador:1},'');hist=true}});
+addEventListener('popstate',()=>{if(!hist||!aberto()&&!ver.open)return;hist=false;if(ver.open){ver.close();if(!aberto())return;history.pushState({montador:1},'');hist=true}else if(voltar()){history.pushState({montador:1},'');hist=true}});
+function escolhe(id){if(S.tour===id)return;S.tour=id;S.priv=false;track('escolher_passeio',{passeio:id})}
 $$('[data-book]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.book;
   if(!t)return abrir(S.tour?'':'passeio');
-  S.tour=t;S.priv=!!b.dataset.priv;track('escolher_passeio',{passeio:t});abrir('pessoas');
+  escolhe(t);abrir('dia');
 });
+$$('[data-ver]').forEach(b=>b.onclick=()=>previa(b.dataset.ver));
 $$('[data-quiz]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.quiz.split(':');S[k]=+v;ajuda=true;abrir('passeio')});
 $('#cexit').onclick=fechar;$('#cnext').onclick=next;$('#cback').onclick=voltar;
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;$('#sheet').classList.contains('on')?sheet(false):$('#nota').classList.contains('on')?pacote(false):fechar()});
+addEventListener('keydown',e=>{if(e.key!=='Escape'||ver.open)return;$('#sheet').classList.contains('on')?sheet(false):$('#nota').classList.contains('on')?pacote(false):fechar()});
 
 extras();
 try{
