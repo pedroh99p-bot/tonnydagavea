@@ -19,6 +19,7 @@ test('conteúdo: junta, limpa e aplica na página',()=>{
   const x=vm.createContext({window:{}});for(const f of ['config.js','textos.js'])vm.runInContext(fs.readFileSync(`${S}/${f}`,'utf8'),x);vm.runInContext(script(c,true),x);
   const r=JSON.parse(vm.runInContext('JSON.stringify([TOURS.gavea.tiers,TOURS.novo1.t,!!TOURS.barco,CONFIG.hero[0],CONFIG.eventos,TOURS.gavea.fotos[0][0],window.PT_NOVO,D["'+t+'"][0]])',x));
   assert.deepEqual(r.slice(0,6),[[400,300,250],'Novo',false,'','api/evento','img/g_gavea1.webp']);assert.ok(r[6][t]);assert.ok(r[7].length>5);
+  assert.deepEqual(limpa({passeios:{irmaos:{fotos:[['img/p_sol1.webp','a','img/sol1.mp4'],['irmaos1','b'],['irmaos2','c','http://mau/x.mp4']]}}}).passeios.irmaos.fotos,[['img/p_sol1.webp','a','img/sol1.mp4'],['irmaos1','b'],['irmaos2','c']]);
   c=junta(c,[[['textos',t,'pt'],null]]);assert.equal(c.textos[t],undefined);
   assert.equal(pagina(html,limpa({}),{}).includes(t),true);
 });

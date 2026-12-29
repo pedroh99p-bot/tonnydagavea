@@ -20,7 +20,7 @@ export function limpa(c){
     s.passeios[id]=sem({t:txt(t.t,60)||undefined,d:txt(t.d,160)||undefined,lvl:txt(t.lvl,60)||undefined,tiers:tiers.length?tiers:undefined,
       priv:t.priv===null?null:num(t.priv,0,1e5),capa:caminho(t.capa),esf:num(t.esf,0,4),alt:num(t.alt,0,4),oculto:t.oculto===undefined?undefined:!!t.oculto,
       bom:t.bom&&lista(t.bom,4).filter(x=>['foto','desafio','mata','leve'].includes(x)),
-      fotos:t.fotos&&lista(t.fotos,12).map(f=>[caminho(f?.[0]),txt(f?.[1],80)]).filter(f=>f[0])});
+      fotos:t.fotos&&lista(t.fotos,12).map(f=>[caminho(f?.[0]),txt(f?.[1],80),...[caminho(f?.[2])].filter(Boolean)]).filter(f=>f[0])});
   }
   for(const id of ['drone','fotos']){const e=c.extras?.[id];if(e)s.extras[id]=sem({v:num(e.v,0,1e5),oculto:e.oculto===undefined?undefined:!!e.oculto})}
   if(c.transporte)s.transporte=sem({valor:num(c.transporte.valor,0,1e5),lugares:num(c.transporte.lugares,1,20)});
@@ -76,7 +76,7 @@ function aplica(c,mede){
     const v=TOURS[id]={fotos:[],bom:[],esf:1,alt:1,lvl:'Trilha leve',d:'',...TOURS[id],...t};
     if(t.oculto||!v.t||!v.tiers||!v.capa)delete TOURS[id];
   }
-  for(const v of Object.values(TOURS)){v.t=T(v.t);v.d=T(v.d);v.capa=M(v.capa);v.fotos=v.fotos.map(([f,l])=>[M(f.includes('/')?f:`img/g_${f}.webp`),T(l)])}
+  for(const v of Object.values(TOURS)){v.t=T(v.t);v.d=T(v.d);v.capa=M(v.capa);v.fotos=v.fotos.map(([f,l,x])=>[M(f.includes('/')?f:`img/g_${f}.webp`),T(l),x&&M(x)]);if(v.selo)v.selo=T(v.selo)}
   for(const [id,e] of Object.entries(EXTRAS)){Object.assign(e,c.extras[id]);e.t=T(e.t);e.d=T(e.d);e.img=M(e.img);if(e.oculto)delete EXTRAS[id]}
   if(c.acao)ACAO.splice(0,ACAO.length,...c.acao);
   for(const a of ACAO){a.t=T(a.t);a.img=M(a.img);if(a.v)a.v=M(a.v)}

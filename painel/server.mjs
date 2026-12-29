@@ -128,7 +128,7 @@ function chega(req,b){
   const t=Date.now(), v=idv(b.visita), n=(x,max=1e6)=>Math.min(max,Math.max(0,Number(x)||0));
   const itens=(Array.isArray(b.itens)?b.itens:[]).slice(0,8).map(i=>({t:s(i?.t,60),d:s(i?.d,60),v:n(i?.v)}));
   const resp=[['exp','Já fez trilha antes?',['Nunca','Algumas vezes','Sempre']],['medo','Tem medo de altura?',['Não','Um pouco','Tenho']],['alvo','O que procura?',['Foto incrível','Desafio','Mata e bichos','Dia leve']]].filter(([k,,o])=>o[b[k]]).map(([k,p,o])=>`${p} ${o[b[k]]}`).join('\n');
-  const d=[t,nome,tel,b.fase,['en','es'].includes(b.idioma)?b.idioma:'pt',itens[0]?.t||'',Math.round(n(b.n,50)),/^\d{4}-\d\d-\d\d$/.test(b.day)?b.day:'',s(b.hour,8),JSON.stringify(itens),n(b.total),n(b.sinal),b.carro!=='nao'?s(b.local,160):'',resp,+!!b.opt];
+  const d=[t,nome,tel,b.fase,['en','es'].includes(b.idioma)?b.idioma:'pt',itens[0]?.t||'',Math.round(n(b.n,50)),/^\d{4}-\d\d-\d\d$/.test(b.day)?b.day:'',s(b.hour,20),JSON.stringify(itens),n(b.total),n(b.sinal),b.carro!=='nao'?s(b.local,160):'',resp,+!!b.opt];
   // a mesma visita com o mesmo número é a mesma pessoa andando nas etapas
   const ja=v&&todos("SELECT id,tel,fase FROM contatos WHERE visita=? AND status IN('novo','conversando')",v).find(c=>c.tel.replace(/\D/g,'')===tel.replace(/\D/g,''));
   if(ja){if(ja.fase==='pago')d[3]='pago';db.prepare('UPDATE contatos SET mexido=?,nome=?,tel=?,fase=?,idioma=?,passeio=?,pessoas=?,dia=?,hora=?,itens=?,total=?,sinal=?,buscar=?,sobre=?,ofertas=? WHERE id=?').run(...d,ja.id);return}
