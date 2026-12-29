@@ -13,6 +13,7 @@ let lang='pt';
 const NOVO={step:0,max:0,tour:'',priv:false,n:2,exp:null,medo:null,alvo:null,carro:'nao',local:'',drone:false,fotos:false,day:'',hour:CONFIG.horarios[0],name:'',tel:'',opt:false};
 const S={...NOVO};
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const horas=()=>[...(TOURS[S.tour]?.horas||[]),...CONFIG.horarios]; // cada passeio pode ter saídas só dele
 const HOJE=iso(new Date());
 const save=()=>guarda('reserva',JSON.stringify(S));
 try{
@@ -20,8 +21,9 @@ try{
   const g=JSON.parse(localStorage.reserva||'{}');
   for(const k in NOVO)if(k in g)S[k]=g[k];
   if(!TOURS[S.tour])S.tour='',S.step=S.max=0;
+  if(!horas().includes(S.hour))S.hour=NOVO.hour;
   if(!CARRO[S.carro])S.carro='nao';
-  if(S.day<=HOJE)S.day='';
+  if(S.day<=HOJE||CONFIG.bloqueados.includes(S.day))S.day='';
   const teto=!S.tour?0:S.day?2:1;S.step=Math.min(S.step,teto);S.max=Math.min(S.max,teto);
 }catch{}
 
@@ -39,13 +41,23 @@ const resto=()=>Math.round((total()-sinal())*100)/100;
 /* ---------- traqueamento e lead ---------- */
 const utm=Object.fromEntries([...new URLSearchParams(location.search)].filter(([k])=>k.startsWith('utm_')||k==='q'));
 window.dataLayer=window.dataLayer||[];
-const track=(event,data={})=>dataLayer.push({event,...utm,...data});
+/* visita: sem cookie e sem dado pessoal. O código some quando a pessoa fecha a aba */
+const VISITA=(()=>{try{return sessionStorage.visita||=Math.random().toString(36).slice(2)+Date.now().toString(36)}catch{return Math.random().toString(36).slice(2)}})();
+let lugar='inicio';
+function avisa(e,d){
+  if(!CONFIG.eventos)return;
+  const b=JSON.stringify({v:VISITA,e,d,s:lugar,l:lang,u:utm,k:[...new URLSearchParams(location.search).keys()].slice(0,20),r:document.referrer});
+  navigator.sendBeacon?.(CONFIG.eventos,b)||fetch(CONFIG.eventos,{method:'POST',keepalive:true,body:b}).catch(()=>{});
+}
+setInterval(()=>document.hidden||avisa('pulso'),15000);
+document.addEventListener('visibilitychange',()=>avisa(document.hidden?'saiu':'pulso'));
+const track=(event,data={})=>{dataLayer.push({event,...utm,...data});avisa(event,data.passo||data.passeio||data.origem)};
 const contatoOk=()=>S.name.trim().length>1&&S.tel.replace(/\D/g,'').length>=10;
 function lead(fase){
   if(!contatoOk())return;
   track('lead',{fase});
   // text/plain evita a checagem extra do navegador entre domínios
-  if(CONFIG.leads)fetch(CONFIG.leads,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({fase,quando:new Date().toISOString(),idioma:lang,...utm,...S,total:total()})}).catch(()=>{});
+  if(CONFIG.leads)fetch(CONFIG.leads,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({fase,visita:VISITA,itens:items().map(x=>({t:x.t,d:x.d,v:x.v})),sinal:sinal(),quando:new Date().toISOString(),idioma:lang,...utm,...S,total:total()})}).catch(()=>{});
 }
 
 /* ---------- ajuda para escolher: muda a ordem da lista, nunca esconde passeio ---------- */
@@ -71,11 +83,12 @@ function ordem(){
 
 /* ---------- idiomas (textos.js: chave = texto em português) ---------- */
 const TX=typeof D==='undefined'?{}:D; // sem o arquivo de traduções, o site segue em português
+const PT=window.PT_NOVO||{};            // textos trocados no painel: original -> novo
 function translate(root=document.body){
   const i=lang==='en'?0:1, w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   for(let n;(n=w.nextNode());){
     n._pt??=n.nodeValue; const k=n._pt.trim(), t=TX[k];
-    const v=lang!=='pt'&&t ? n._pt.replace(k,t[i]) : n._pt;
+    const v=lang!=='pt'&&t ? n._pt.replace(k,()=>t[i]) : PT[k] ? n._pt.replace(k,()=>PT[k]) : n._pt;
     if(n.nodeValue!==v)n.nodeValue=v;
   }
   root.querySelectorAll?.('[placeholder]').forEach(e=>{e.dataset.pt??=e.placeholder;e.placeholder=lang==='pt'?e.dataset.pt:TX[e.dataset.pt]?.[i]??e.dataset.pt});
@@ -98,9 +111,9 @@ $$('.edge').forEach((s,n)=>{ // copa das árvores, desenhada por código
 
 /* ---------- abertura: a tela verde sai quando a foto do hero já chegou; o vídeo entra por cima da foto, que é o primeiro quadro dele ---------- */
 const raiz=document.documentElement, hv=$('.hero video'), LARGO=matchMedia('(min-width:700px)');
-const roda=()=>hv.play().catch(()=>{});
+const roda=()=>hv.src&&hv.play().catch(()=>{});
 hv.onplaying=()=>hv.classList.add('on');
-const filme=()=>{hv.classList.remove('on');hv.src=LARGO.matches?'img/hero_pc.mp4':'img/hero.mp4';roda()};
+const filme=()=>{hv.classList.remove('on');const v=CONFIG.hero[+LARGO.matches];if(v){hv.src=v;roda()}else hv.removeAttribute('src')};
 LARGO.addEventListener('change',filme);
 document.addEventListener('visibilitychange',()=>document.hidden||roda());
 addEventListener('pointerdown',()=>hv.paused&&roda(),{passive:true}); // iPhone em modo de pouca energia só libera vídeo depois de um toque
@@ -114,9 +127,9 @@ addEventListener('pointerdown',()=>hv.paused&&roda(),{passive:true}); // iPhone 
 addEventListener('load',ritmo);
 
 /* ---------- blocos da página ---------- */
-$('#catalog').innerHTML=Object.entries(TOURS).map(([id,t])=>`<article class="pc${t.main?' main':''} rv"><button class="ph" data-ver="${id}"><img src="${t.capa}" alt="${t.t}" loading="lazy">${t.main?'<span class="badge">O mais pedido</span>':''}<span class="vf">${ic('cam')}<span>Ver fotos</span></span></button><button class="bd" data-book="${id}"><b>${t.t}</b><span class="d">${t.d}</span><span class="pe2"><strong>${t.tiers.length>1?'<small>a partir de</small> ':''}${brl(t.tiers.at(-1))}</strong><em>Reservar</em></span></button></article>`).join('');
+$('#catalog').innerHTML=Object.entries(TOURS).map(([id,t])=>`<article class="pc${t.main?' main':''} rv"><button class="ph" data-ver="${id}"><img src="${t.capa}" alt="${t.t}" loading="lazy">${t.main||t.selo?`<span class="badge">${t.main?'O mais pedido':t.selo}</span>`:''}<span class="vf">${ic('cam')}<span>Ver fotos</span></span></button><button class="bd" data-book="${id}"><b>${t.t}</b><span class="d">${t.d}</span><span class="pe2"><strong>${t.tiers.length>1?'<small>a partir de</small> ':''}${brl(t.tiers.at(-1))}</strong><em>Reservar</em></span></button></article>`).join('');
 $('#pepasseios').innerHTML=Object.entries(TOURS).map(([id,t])=>`<button data-ver="${id}">${t.t}</button>`).join('');
-$('#creditos').innerHTML=CREDITOS.map(([o,a,l,u])=>`<a href="${u}" target="_blank" rel="noopener">${o}: ${a}</a> (${l})`).join(' · ')+'. <span>Outras fotos de apoio: Pexels. Imagens recortadas. Vídeos e fotos da Pedra da Gávea: Tonny da Gávea.</span>';
+$('#creditos').innerHTML=CREDITOS.map(([o,a,l,u])=>`<a href="${u}" target="_blank" rel="noopener">${o}: ${a}</a> (${l})`).join(' · ')+'. <span>Outras fotos de apoio: Pexels. Imagens recortadas. Nascer do sol nos Dois Irmãos, vídeos e fotos da Pedra da Gávea: Tonny da Gávea.</span>';
 $('#teaser').innerHTML=PERG[0].o.map((t,v)=>`<button class="tile" data-quiz="exp:${v}">${ic(PERG[0].i[v])}<span>${t}</span></button>`).join('');
 $('#acao').innerHTML=ACAO.map(a=>`<div class="clip">${a.v?`<video src="${a.v}" data-poster="${a.img}" preload="none" muted loop playsinline></video>`:`<img src="${a.img}" alt="Tonny com um cliente" loading="lazy">`}<p>${a.t}</p></div>`).join('');
 /* cartões de extra: os mesmos na página e na reserva */
@@ -155,10 +168,11 @@ olha($$('video').filter(v=>v!==hv),e=>e.isIntersecting?e.target.play().catch(()=
 olha([hv],e=>{if(hv.src)e.isIntersecting?roda():hv.pause()});
 olha([$('.tape')],e=>$('#tape').style.animationPlayState=e.isIntersecting?'running':'paused');
 function setTab(n){$('#ind').style.transform=`translateX(${n*100}%)`;$$('.tabs button').forEach((b,i)=>b.setAttribute('aria-current',i===n))}
-const secoes=$$('#app>section,#app>footer');
+const secoes=$$('#app>section,#app>footer');let tl;
 olha(secoes,e=>{ // a seção que cruza o meio da tela manda no menu
   if(!e.isIntersecting)return;
   const s=e.target;
+  if(!aberto()){lugar=s.id||s.className.split(' ').at(-1);clearTimeout(tl);tl=setTimeout(()=>avisa('secao'),1200)} // só conta se a pessoa parou ali
   if(s.dataset.tab)setTab(+s.dataset.tab);
   const n=$(`.nav [data-go="#${s.id}"]`);
   if(n||s.id==='inicio')$$('.nav button').forEach(b=>b.setAttribute('aria-current',b===n));
@@ -211,7 +225,7 @@ function mensagem(abre){
   return [abre,'',
    ...items().map(x=>`• ${x.t}${x.d?` (${x.d})`:''}: ${brl(x.v)}`),
    TOURS[S.tour].priv&&(S.priv?'• Privativo':'• Em grupo'),
-   `Data: ${S.day.split('-').reverse().join('/')} às ${S.hour}`,
+   `Data: ${S.day.split('-').reverse().join('/')}${/^\d/.test(S.hour)?' às ':' · '}${S.hour}`,
    S.carro!=='nao'&&`Buscar em: ${S.local||'a combinar'}`,
    `Total: ${brl(total())} · Reserva: ${brl(sinal())}`,
    respostas().length&&'\nSobre mim\n'+respostas().map(p=>`${p.q} ${p.o[S[p.k]]}`).join('\n'),
@@ -238,20 +252,20 @@ function dica(){
   d.querySelector('i').onanimationend=escondeDica;
 }
 
-/* ---------- prévia do passeio: fotos em carrossel ---------- */
-const ver=$('#ver');
+/* ---------- prévia do passeio: fotos e vídeos em carrossel; só baixa o vídeo que está na tela ---------- */
+const ver=$('#ver'), foto=f=>f.includes('/')?f:`img/g_${f}.webp`;
 function previa(id){
   const t=TOURS[id], n=t.fotos.length;
-  ver.innerHTML=`<div class="vf2"><div class="vr">${t.fotos.map(([f,l],i)=>`<figure><img src="img/g_${f}.webp" alt="" width="900" height="1125"><figcaption>${l}</figcaption></figure>`).join('')}</div>
+  ver.innerHTML=`<div class="vf2"><div class="vr">${t.fotos.map(([f,l,v],i)=>`<figure>${v?`<video src="${v}" ${i?'data-':''}poster="${foto(f)}" preload="none" muted loop playsinline></video>`:`<img src="${foto(f)}" alt="" width="900" height="1125" loading="${i?'lazy':'eager'}">`}<figcaption>${l}</figcaption></figure>`).join('')}</div>
     <button class="seta" data-p="-1" aria-label="Foto anterior">${ic('back')}</button><button class="seta" data-p="1" aria-label="Próxima foto">${ic('back')}</button>
     <div class="pts">${t.fotos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>
    <div class="vt"><h3>${t.t}</h3><p>${t.d}</p><p class="nivel">${ic(t.mar?'boat':'boot')}<span>${t.lvl}</span></p>
     <div class="vb"><div class="price">${t.tiers.length>1?'<small>a partir de</small>':'<small>por pessoa</small>'}${brl(t.tiers.at(-1))}</div><button class="btn" id="vreserva"><span>Reservar</span></button></div></div>
    <button class="round vx" aria-label="Fechar">${ic('x')}</button>`;
   translate(ver);
-  const tr=ver.querySelector('.vr'), pts=[...ver.querySelectorAll('.pts i')], set=[...ver.querySelectorAll('.seta')];
+  const tr=ver.querySelector('.vr'), pts=[...ver.querySelectorAll('.pts i')], filmes=[...tr.children].map(f=>f.querySelector('video')), set=[...ver.querySelectorAll('.seta')];
   const onde=()=>Math.round(tr.scrollLeft/tr.clientWidth);
-  const marca=()=>{const k=onde();pts.forEach((p,i)=>p.classList.toggle('on',i===k));set[0].disabled=!k;set[1].disabled=k===n-1};
+  const marca=()=>{const k=onde();filmes.forEach((v,i)=>{if(!v)return;if(Math.abs(i-k)<2&&v.dataset.poster){v.poster=v.dataset.poster;delete v.dataset.poster}i===k?v.play().catch(()=>{}):v.pause()});pts.forEach((p,i)=>p.classList.toggle('on',i===k));set[0].disabled=!k;set[1].disabled=k===n-1};
   tr.onscroll=marca;set.forEach(b=>b.onclick=()=>tr.scrollTo({left:(onde()+ +b.dataset.p)*tr.clientWidth,behavior:calm?'auto':'smooth'}));
   ver.onkeydown=e=>{const p={ArrowLeft:-1,ArrowRight:1}[e.key];if(p){e.preventDefault();set[p<0?0:1].click()}};
   ver.querySelector('.vx').onclick=fechaVer;
@@ -260,6 +274,7 @@ function previa(id){
   if(!hist&&!saindo){history.pushState({montador:1},'');hist=true}
 }
 function fechaVer(){ver.close();if(hist&&!aberto()){hist=false;saindo=true;history.back()}}
+ver.onclose=()=>ver.querySelectorAll('video').forEach(v=>v.pause());
 ver.oncancel=e=>{e.preventDefault();fechaVer()};
 ver.onclick=e=>e.target===ver&&fechaVer();
 
@@ -283,7 +298,7 @@ const linhas=()=>{
   const [t,...mais]=it;
   return !t?'':l(t.i,t.t,t.d,t.v,t.go)
    +(S.max>0?l('many',pess(),TOURS[S.tour].priv?(S.priv?'Privativo':'Em grupo'):'',0,'dia'):'')
-   +(S.day?l('cal',`${dataTxt()} · ${S.hour}`,'',0,'dia'):'')
+   +(S.day?l('cal',`${dataTxt()} · <span>${S.hour}</span>`,'',0,'dia'):'')
    +mais.map(x=>l(x.i,x.t,x.d,x.v,x.go)).join('')
    +`<div class="tt"><span>Total</span><strong>${brl(total())}</strong></div>`;
 };
@@ -307,10 +322,10 @@ dia(){
    +(t.priv?`<div class="jeito">${jeito(false,'Em grupo',t.tiers[Math.min(S.n,t.tiers.length)-1])}${jeito(true,'Só a minha turma',t.priv)}</div>`:`<p class="fine">${cada(unit())}</p>`)
    +(S.tour==='gavea'&&(S.exp===0||S.medo===2)?`<div class="aviso">${ic('heart')}<p><span>A Gávea é puxada e tem escalada. Se bater a dúvida, fale com o Tonny ou veja uma mais leve.</span> <button data-ir="passeio">Ver outros passeios</button></p></div>`:'')
    +`</div><div class="quando"><div class="calh"><button data-mes="-1" aria-label="Mês anterior" ${mes?'':'disabled'}>${ic('back')}</button><h3>${m.toLocaleDateString(LOC[lang],{month:'long',year:'numeric'})}</h3><button data-mes="1" aria-label="Próximo mês" ${mes>4?'disabled':''}>${ic('back')}</button></div><div class="cal">${c}</div></div>`
-   +`<div class="hora"><h3>Horário de início</h3><div class="hrs">${CONFIG.horarios.map(x=>`<button data-hour="${x}" ${pr(S.hour===x)}>${x}</button>`).join('')}</div></div></div>`;
+   +`<div class="hora"><h3>Horário de início</h3><div class="hrs">${horas().map(x=>`<button data-hour="${x}" ${pr(S.hour===x)}${/^\d/.test(x)?'':' class="larga"'}>${/^\d/.test(x)?'':ic('sun')}<span>${x}</span></button>`).join('')}</div>${/^\d/.test(S.hour)?'':'<p class="fine">A saída é de madrugada. O Tonny combina a hora com você no WhatsApp.</p>'}</div></div>`;
 },
 reserva(){
-  if(pix){const cod=codigoPix();return head('Pague e garanta a sua data',`${TOURS[S.tour].t} · ${pess()} · ${dataTxt()} · ${S.hour}`)
+  if(pix){const cod=codigoPix();return head('Pague e garanta a sua data',`${TOURS[S.tour].t} · ${pess()} · ${dataTxt()} · <span>${S.hour}</span>`)
     +`<div class="cols pagar"><div class="pixv"><small>Valor da reserva</small><b>${brl(sinal())}</b>${CONFIG.pix.chave?'':qrSimulado()+'<small>Demonstração. Este código não cobra nada.</small>'}</div>
       <div><button class="btn verde" id="copy"><span>Copiar código Pix</span></button><p class="cod">${esc(cod)}</p>
       <ol class="ol"><li><span>Abra o app do seu banco e escolha Pix.</span></li><li><span>${CONFIG.pix.chave?'Cole o código e confirme o pagamento.':'Cole o código ou leia o QR Code.'}</span></li><li><span>Volte aqui e toque em Já paguei.</span></li></ol></div></div>`}
@@ -343,10 +358,10 @@ function draw(back){
   S.max=Math.max(S.max,S.step);
   const p=passo(), t=TOURS[S.tour], cb=$('#cb'), key=p+(pix?'pix':'');
   pinta($('#prog'),PASSOS.map(([k,nome],n)=>`<button data-ir="${k}" class="${n<S.step?'done':n===S.step?'now':''}" ${n>S.max||!t&&n?'disabled':''} ${n===S.step?'aria-current="step"':''}><i>${n<S.step?ic('ok'):n+1}</i><span>${nome}</span></button>`).join(''));
-  pinta($('#faixa'),t?`<img src="${t.capa}" alt=""><span class="tx"><b>${t.t}</b><small>${[pess(),S.day&&`${dataTxt({day:'numeric',month:'short'})} · ${S.hour}`].filter(Boolean).join(' · ')}</small></span><u>ver pacote</u>`:`${ic('peak')}<span class="tx"><b>Seu pacote</b><small><span>O que você escolher aparece aqui</span></small></span>`);
+  pinta($('#faixa'),t?`<img src="${t.capa}" alt=""><span class="tx"><b>${t.t}</b><small>${[pess(),S.day&&`${dataTxt({day:'numeric',month:'short'})} · <span>${S.hour}</span>`].filter(Boolean).join(' · ')}</small></span><u>ver pacote</u>`:`${ic('peak')}<span class="tx"><b>Seu pacote</b><small><span>O que você escolher aparece aqui</span></small></span>`);
   $('#faixa').disabled=!t;
   pinta($('#nota'),`<h3><span>Seu pacote</span><button class="fx" id="nfecha" aria-label="Fechar">${ic('x')}</button></h3>${linhas()||'<p>O que você escolher aparece aqui</p>'}`);
-  const src=t?`img/g_${t.fotos[0][0]}.webp`:'img/p_hero.webp', im=$('#pvimg');
+  const src=t?(t.fotos[0]?foto(t.fotos[0][0]):t.capa):$('.hero img').getAttribute('src'), im=$('#pvimg');
   if(PC.matches&&im.getAttribute('src')!==src){im.src=src;im.classList.remove('sw');im.offsetWidth;im.classList.add('sw')}
   $('#cfg').classList.toggle('vazio',!t);$('#cfg').classList.toggle('pagando',pix);
   if(cb.dataset.k===key)pinta(cb,TELA[p]());
@@ -408,10 +423,10 @@ function next(){
   pronto();$('#env').click(); // já abre o WhatsApp com o pacote escrito
 }
 function pronto(){
-  track('pix_informado',{sinal:sinal()});
+  track('pix_informado',{sinal:sinal()});lead('pago');
   $('#cfg').classList.add('acabou');$('#cback').style.visibility='hidden';
   $('#cb').dataset.k='ok';$('#cb').scrollTop=0;
-  $('#cb').innerHTML=`<div class="pronto"><div class="seal">${ic('ok')}</div><h2>Quase lá!</h2><p class="lead">Envie a mensagem que abriu no WhatsApp, com o comprovante. O Tonny confirma a data por lá.</p><p class="quando">${dataTxt()} · ${S.hour}</p><button class="btn" id="env">${ic('zap')}<span>Abrir o WhatsApp de novo</span></button><button class="alt" id="fim"><span>Voltar ao início</span></button></div>`;
+  $('#cb').innerHTML=`<div class="pronto"><div class="seal">${ic('ok')}</div><h2>Quase lá!</h2><p class="lead">Envie a mensagem que abriu no WhatsApp, com o comprovante. O Tonny confirma a data por lá.</p><p class="quando">${dataTxt()} · <span>${S.hour}</span></p><button class="btn" id="env">${ic('zap')}<span>Abrir o WhatsApp de novo</span></button><button class="alt" id="fim"><span>Voltar ao início</span></button></div>`;
   translate($('#cb'));
   $('#env').onclick=()=>zap(mensagem('Oi, Tonny! Fiz a minha reserva pelo site. Segue o comprovante.'),'pedido');
   $('#fim').onclick=fechar;
@@ -445,11 +460,11 @@ addEventListener('popstate',()=>{
   // reabriu antes de o navegador terminar a volta: refaz a entrada do histórico
   if(saindo){saindo=false;if((aberto()||ver.open)&&!hist){history.pushState({montador:1},'');hist=true}return}
   if(!hist||!aberto()&&!ver.open)return;hist=false;if(ver.open){ver.close();if(!aberto())return;history.pushState({montador:1},'');hist=true}else if(voltar()){history.pushState({montador:1},'');hist=true}});
-function escolhe(id){if(S.tour===id)return;S.tour=id;S.priv=false;track('escolher_passeio',{passeio:id})}
+function escolhe(id){if(S.tour===id)return;S.tour=id;S.priv=false;if(!horas().includes(S.hour))S.hour=NOVO.hour;track('escolher_passeio',{passeio:id})}
 $$('[data-book]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.book;
   if(!t)return abrir(S.tour?'':'passeio');
-  escolhe(t);abrir('dia');
+  escolhe(t);if(horas().includes(b.dataset.hora))S.hour=b.dataset.hora;abrir('dia');
 });
 $$('[data-ver]').forEach(b=>b.onclick=()=>previa(b.dataset.ver));
 $$('[data-quiz]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.quiz.split(':');S[k]=+v;ajuda=true;abrir('passeio')});
@@ -461,6 +476,7 @@ try{
   const l=localStorage.idioma||(navigator.language||'pt').slice(0,2);
   if(l!=='pt')idioma(l==='es'?'es':'en'); // turista já abre no idioma dele
 }catch{}
+if(lang==='pt'&&window.PT_NOVO)translate();
 track('ver_pagina');
 
 /* autoteste: ?teste na URL */
@@ -476,6 +492,7 @@ if(location.search.includes('teste')){
   ok(certo,'a ajuda nunca esconde passeio e sempre sugere de 2 a 3');
   Object.assign(S,{exp:0,medo:2,alvo:null});ok(!ordem()[0].includes('gavea'),'iniciante com medo não recebe a Gávea como sugestão');
   Object.assign(S,{exp:2,medo:0,alvo:1});ok(ordem()[0][0]==='gavea','quem quer desafio vê a Gávea primeiro');
+  Object.assign(S,NOVO,{hour:'Nascer do sol'});S.tour='irmaos';ok(horas().includes(S.hour),'nascer do sol nos Dois Irmãos');escolhe('gavea');ok(S.hour===CONFIG.horarios[0],'nascer do sol não vai para outro passeio');
   ok(crc('123456789')==='29B1','crc do Pix');
   Object.assign(S,NOVO,bk);console.log('autoteste ok');
 }

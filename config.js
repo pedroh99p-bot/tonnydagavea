@@ -2,14 +2,17 @@
 const CONFIG={
   whatsapp:'5511994981027', // número do Tonny com DDI e DDD, só dígitos
   pix:{chave:'',nome:'TONNY DA GAVEA',cidade:'RIO DE JANEIRO'}, // sem chave: QR Code simulado, não cobra nada
-  leads:'',               // endereço que recebe o lead por POST (planilha, Supabase, automação)
+  leads:'',               // endereço que recebe o lead por POST; o painel preenche sozinho
+  eventos:'',             // endereço que recebe as visitas; o painel preenche sozinho
+  hero:['img/hero.mp4','img/hero_pc.mp4'], // vídeo da abertura: [celular, computador]; vazio = só a foto
   sinal:.3,               // parte paga na reserva
   horarios:['8h','9h','10h'],
   bloqueados:[],          // dias sem vaga: '2027-01-16'
 };
 
 /* Valores de referência. tiers = preço por pessoa com 1, 2, 3 ou mais. capa = foto do cartão.
-   fotos = prévia do passeio: [arquivo em img/ com g_ na frente, legenda].
+   fotos = prévia do passeio: [arquivo em img/ com g_ na frente, ou caminho completo, legenda, vídeo se tiver].
+   horas = saídas que só esse passeio tem. selo = etiqueta em cima da foto do cartão.
    esf (esforço) e alt (altura) vão de 0 a 4; bom = para que serve: foto, desafio, mata, leve.
    Os três só mudam a ordem da lista quando a pessoa pede ajuda para escolher. */
 const TOURS={
@@ -17,8 +20,8 @@ const TOURS={
     fotos:[['gavea1','O rosto da Pedra, de frente'],['gavea2','Na escalada, sempre na corda'],['gavea3','A borda do topo, com o mar embaixo'],['gavea4','A laje onde todo mundo para'],['gavea5','A vista para a Barra']]},
   bonita:{t:'Pedra Bonita',capa:'img/c_bonita.webp',tiers:[120],lvl:'Trilha leve',d:'A Gávea inteira bem na sua frente.',esf:1,alt:1,bom:['foto','leve'],
     fotos:[['bonita1','A Gávea acima das nuvens'],['bonita2','A Gávea e a praia de São Conrado'],['bonita3','São Conrado vista de cima'],['bonita4','Asa-delta e parapente saem dali']]},
-  irmaos:{t:'Dois Irmãos',capa:'img/c_irmaos.webp',tiers:[130],lvl:'Trilha leve',d:'Ipanema e Leblon aos seus pés.',esf:1,alt:2,bom:['foto'],
-    fotos:[['irmaos1','Os Dois Irmãos vistos do mar'],['irmaos2','Leblon, o morro e a Gávea'],['irmaos3','Ipanema vista lá de cima']]},
+  irmaos:{t:'Dois Irmãos',capa:'img/c_irmaos.webp',tiers:[130],lvl:'Trilha leve',d:'Ipanema e Leblon aos seus pés.',esf:1,alt:2,bom:['foto'],horas:['Nascer do sol'],selo:'Nascer do sol',
+    fotos:[['img/p_sol3.webp','O sol saindo do mar','img/sol3.mp4'],['img/p_sol4.webp','Da Lagoa ao Cristo, logo cedo','img/sol4.mp4'],['img/p_sol2.webp','O céu clareando sobre Ipanema','img/sol2.mp4'],['img/p_sol1.webp','A cidade ainda acesa','img/sol1.mp4'],['img/p_sol5.webp','O primeiro sol na pedra','img/sol5.mp4'],['irmaos1','Os Dois Irmãos vistos do mar'],['irmaos2','Leblon, o morro e a Gávea'],['irmaos3','Ipanema vista lá de cima']]},
   telegrafo:{t:'Pedra do Telégrafo',capa:'img/c_telegrafo.webp',tiers:[170],lvl:'Trilha leve',d:'A famosa foto na beira do abismo.',esf:1,alt:1,bom:['foto'],
     fotos:[['telegrafo1','A foto que todo mundo quer'],['telegrafo2','A pedra famosa'],['telegrafo3','As praias selvagens de Guaratiba']]},
   tijuca:{t:'Pico da Tijuca',capa:'img/c_tijuca.webp',tiers:[180],lvl:'Trilha média',d:'Mata fechada e escadaria na pedra.',esf:2,alt:2,bom:['desafio','mata'],

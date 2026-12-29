@@ -87,6 +87,7 @@
 .cal button:disabled{background:none;color:var(--muted);opacity:.45;cursor:default}
 .cal button[aria-pressed=true],.hrs [aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}
 .hrs{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.hrs .larga{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px}.hrs .larga .i{--duo:#FFC46B}
 .hrs button{min-height:52px;border-radius:14px;background:var(--card);font:800 22px var(--f);box-shadow:inset 0 0 0 1.5px var(--line)}
 /* transporte e campos */
 .onde .chips{padding:14px 0 10px}.cb .xs{margin-top:0;gap:10px}.cb .x{box-shadow:inset 0 0 0 1.5px var(--line);border-radius:20px;padding:8px 14px 8px 8px}.cb .x .th{width:56px;height:56px}.cb h3 small{font:600 13px var(--m);text-transform:none;letter-spacing:0;color:var(--muted)}
