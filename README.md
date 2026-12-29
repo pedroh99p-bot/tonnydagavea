@@ -42,7 +42,7 @@ Depois abra `http://localhost:8000`. Com `?teste` no endereço, o console confer
 Site e painel rodam juntos em `painel/server.mjs` (Node 24, sem pacotes). Sem o servidor, por exemplo na Vercel, o site funciona igual com os valores de `config.js`, mas sem painel.
 
 - **Hoje**: quem está no site agora, contatos para responder e próximos passeios.
-- **Subidas**: a Pedra pergunta, o Tonny arrasta o boneco até o topo e a subida fica no diário. Cada uma soma nos números do site.
+- **Subidas**: a Pedra pergunta, o Tonny toca em Subir quatro vezes, o boneco chega ao topo e a subida fica no diário. Cada uma soma nos números do site.
 - **Clientes**: pedidos que chegam do site, com origem, pacote e conversa no WhatsApp.
 - **Visitas**: origem, etapa em que pararam, aparelho e links para divulgar.
 - **Site**: preços, fotos, vídeos, textos, agenda e versões anteriores.
