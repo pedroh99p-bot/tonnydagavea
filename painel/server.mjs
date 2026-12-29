@@ -76,12 +76,15 @@ function arquivo(req,res,p,cache){
 async function corpo(req,max=65536){let n=0;const p=[];for await(const c of req){n+=c.length;if(n>max)throw new Erro(413,'Grande demais');p.push(c)}try{const v=JSON.parse(Buffer.concat(p).toString()||'{}');if(v&&typeof v==='object')return v}catch{}throw new Erro(400,'Não entendi o pedido')}
 
 /* ---------- limites e acesso ---------- */
-const ip=req=>String(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket.remoteAddress; // o último da lista é o que o proxy do Coolify escreveu
+const ip=req=>{ // o último da lista é o que o proxy do Coolify escreveu. Pelo túnel da Cloudflare ele vê sempre um endereço da rede de casa; aí vale o que ela informa
+  const p=String(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket.remoteAddress;
+  return /^(::ffff:)?(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^::1$/.test(p)&&req.headers['cf-connecting-ip']||p;
+};
 const conta=new Map();
 function limite(chave,max,seg){const t=Date.now(),c=conta.get(chave);if(!c||c.ate<t){conta.set(chave,{n:1,ate:t+seg*1e3});return}if(++c.n>max)throw new Erro(429,'Muitas tentativas. Espere um pouco e tente de novo.')}
 const ficha=req=>/(?:^|;\s*)painel=([\w-]+)/.exec(req.headers.cookie||'')?.[1];
 const dentro=req=>{const f=ficha(req);return !!f&&!!q.acesso.get(sha(f),Date.now())};
-const https=req=>req.headers['x-forwarded-proto']==='https';
+const https=req=>req.headers['x-forwarded-proto']==='https'||/"https"/.test(req.headers['cf-visitor']||''); // pelo túnel, só o cf-visitor diz que há cadeado
 const casa=req=>{const h=req.headers.host||'';return /^[\w.:-]+$/.test(h)?h:''};
 const DIAS=60*864e5;
 function abre(req,res){const f=randomBytes(32).toString('base64url');q.entra.run(sha(f),Date.now()+DIAS);res.setHeader('Set-Cookie',`painel=${f}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${DIAS/1e3}${https(req)?'; Secure':''}`)}

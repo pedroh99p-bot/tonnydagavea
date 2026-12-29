@@ -68,5 +68,10 @@ test('servidor',async t=>{
   const r=await fetch(U+'/img/hero.mp4',{headers:{Range:'bytes=0-99'}});assert.equal(r.status,206);assert.equal((await r.arrayBuffer()).byteLength,100);assert.equal((await fetch(U+'/img/hero.mp4',{headers:{Range:'bytes=999999999-'}})).status,416);
   // senha
   assert.equal((await pj('/api/senha',{atual:'x',nova:'outra-senha'})).status,400);assert.equal((await pj('/api/senha',{atual:'senha-de-teste',nova:'outra-senha'})).status,200);assert.equal((await f('/api/hoje')).status,401);
+  // túnel da Cloudflare: cada visitante tem o seu limite, e o endereço informado de fora da rede não vale
+  const cf=(i,x,senha='errada')=>pj('/api/entrar',{senha},'POST',{'cf-connecting-ip':i,'x-forwarded-for':x,'cf-visitor':'{"scheme":"https"}'});
+  for(let i=0;i<9;i++)await cf('203.0.113.9','10.0.1.1');assert.equal((await cf('203.0.113.9','10.0.1.1')).status,429);
+  const dono=await cf('198.51.100.7','10.0.1.1','outra-senha');assert.equal(dono.status,200);assert.match(dono.headers.get('set-cookie'),/; Secure/);
+  for(let i=0;i<9;i++)await cf('198.51.100.'+i,'8.8.8.8');assert.equal((await cf('198.51.100.99','8.8.8.8')).status,429);
   for(let i=0;i<9;i++)await pj('/api/entrar',{senha:'errada'});assert.equal((await pj('/api/entrar',{senha:'outra-senha'})).status,429);
 });
