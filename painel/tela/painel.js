@@ -74,14 +74,14 @@ const daPagina=(rot,img,video,razao,so=video?'ambos':'foto')=>espaco({rot,razao,
 const blob=(c,t,k)=>new Promise(ok=>c.toBlob(ok,t,k));
 async function encolhe(f){ // a foto do celular tem 5 MB; o site precisa de 200 KB
   const im=new Image(), u=URL.createObjectURL(f);im.src=u;
-  try{await im.decode()}catch{throw Error('Não consegui abrir essa foto. Tente outra.')}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  try{await im.decode()}catch{throw Error(/\.hei[cf]$/i.test(f.name)?'Foto HEIC do iPhone não abre aqui. Envie pelo próprio iPhone ou salve como JPG.':'Não consegui abrir essa foto. Tente outra.')}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}
   const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
   c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   let b=await blob(c,'image/webp',.82);if(b?.type!=='image/webp')b=await blob(c,f.type==='image/png'?'image/png':'image/jpeg',.85); // o Safari não grava webp
   if(!b)throw Error('Não consegui preparar essa foto. Tente outra.');return b;
 }
 const envia=(b,anda)=>new Promise((ok,ruim)=>{
-  const x=new XMLHttpRequest();x.open('POST','/api/midia');x.setRequestHeader('Content-Type',b.type||'video/mp4');
+  const x=new XMLHttpRequest();x.open('POST','/api/midia');x.setRequestHeader('Content-Type',/^(image|video)\//.test(b.type)?b.type:'video/mp4');
   x.upload.onprogress=e=>e.lengthComputable&&anda(e.loaded/e.total);
   x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}if(x.status===401)telaEntrar();x.status===200?ok(j):ruim(Error(j.erro||'Não consegui enviar. Tente de novo.'))};
   x.onerror=()=>ruim(Error('A internet caiu no meio do envio. Tente de novo.'));x.send(b);
@@ -90,8 +90,9 @@ function troca(id){
   const s=slots.get(id), cx=document.getElementById(id), inp=document.createElement('input');
   inp.type='file';inp.accept={foto:'image/*',video:'video/*',ambos:'image/*,video/*'}[s.so];
   inp.onchange=async()=>{
-    const f=inp.files[0];if(!f)return;const video=f.type.startsWith('video/');
+    const f=inp.files[0];if(!f)return;const video=/^video\//.test(f.type)||/\.(mov|mp4|m4v)$/i.test(f.name); // o Windows às vezes não diz o tipo do .mov
     if(!video&&s.so==='video'||video&&s.so==='foto')return toast(video?'Aqui entra só foto.':'Aqui entra só vídeo.');
+    if(f.size>95e6)return toast('Vídeo grande demais. Corte para menos de 1 minuto e tente de novo.'); // a Cloudflare recusa acima de 100 MB
     const v=document.createElement('div');v.className='sobe';v.setAttribute('role','status');v.innerHTML='<span>Enviando…</span><i></i>';cx.append(v);
     const rota=location.hash;
     try{

@@ -61,6 +61,8 @@ test('servidor',async t=>{
   const M=v=>({mudancas:[[['whatsapp'],v]]});
   await pj('/api/previa',M('5521911112222'));assert.match(await (await f('/conteudo.js?previa')).text(),/5521911112222/);assert.doesNotMatch(await (await fetch(U+'/conteudo.js?previa')).text(),/5521911112222/);
   assert.equal((await pj('/api/conteudo',M('5521933334444'))).status,200);assert.match(await (await fetch(U+'/conteudo.js')).text(),/5521933334444/);
+  for(const x of ['conteudo.js','app.js'])assert.match((await fetch(U+'/'+x)).headers.get('cache-control'),/private/); // sem private a Cloudflare segura a versão velha por 4 horas
+  assert.match(await (await fetch(U+'/')).text(),/conteudo\.js\?v=\d+/);
   const vs=await (await f('/api/versoes')).json();assert.equal(vs.length,2);await pj('/api/versoes/'+vs[1].id,{});assert.doesNotMatch(await (await fetch(U+'/conteudo.js')).text(),/5521933334444/);
   // arquivos: tipo falso não entra; vídeo sai por pedaços
   assert.equal((await f('/api/midia',{method:'POST',body:'<script>',headers:{'Content-Type':'image/png'}})).status,415);

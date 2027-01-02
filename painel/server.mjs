@@ -50,9 +50,9 @@ function publica(c){if(!q.ultima.get())q.nova.run(Date.now(),JSON.stringify(atua
 class Erro extends Error{constructor(n,m){super(m);this.n=n}}
 const TIPO={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json; charset=utf-8',webmanifest:'application/manifest+json',webp:'image/webp',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',mp4:'video/mp4',csv:'text/csv; charset=utf-8'};
 const SEGURO={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN'};
-function manda(req,res,n,corpo,tipo='json',mais={}){
+function manda(req,res,n,corpo,tipo='json',mais={}){ // private: sem isso a Cloudflare troca o no-cache por 4 horas e a mudança do painel não aparece
   let b=Buffer.from(tipo==='json'?JSON.stringify(corpo):corpo);
-  const etag=`"${sha(b).slice(0,20)}"`, h={...SEGURO,'Content-Type':TIPO[tipo],'Cache-Control':'no-cache',ETag:etag,Vary:'Accept-Encoding',...mais};
+  const etag=`"${sha(b).slice(0,20)}"`, h={...SEGURO,'Content-Type':TIPO[tipo],'Cache-Control':'private, no-cache',ETag:etag,Vary:'Accept-Encoding',...mais};
   if(n===200&&req.headers['if-none-match']===etag){res.writeHead(304,h);return res.end()}
   if(b.length>1024&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){b=zlib.gzipSync(b);h['Content-Encoding']='gzip'}
   res.writeHead(n,{...h,'Content-Length':b.length});res.end(req.method==='HEAD'?undefined:b);
@@ -265,7 +265,7 @@ async function atende(req,res){
   if(p.startsWith('api/'))return api(req,res,u,p.slice(4));
   if(!['GET','HEAD'].includes(req.method))throw new Erro(405,'Não permitido');
   const previa=u.searchParams.has('previa')&&dentro(req), c=comSubidas(previa?rascunho:atual.c);
-  if(p===''||p==='index.html')return manda(req,res,200,pagina(fs.readFileSync(path.join(SITE,'index.html'),'utf8'),c,{origem:`${https(req)?'https':'http'}://${casa(req)}`,js:previa?'conteudo.js?previa':'conteudo.js'}),'html',previa?{'Cache-Control':'no-store'}:{});
+  if(p===''||p==='index.html')return manda(req,res,200,pagina(fs.readFileSync(path.join(SITE,'index.html'),'utf8'),c,{origem:`${https(req)?'https':'http'}://${casa(req)}`,js:previa?'conteudo.js?previa':'conteudo.js?v='+atual.id}),'html',previa?{'Cache-Control':'no-store'}:{});
   if(p==='conteudo.js')return manda(req,res,200,script(c,!previa),'js',previa?{'Cache-Control':'no-store'}:{});
   if(p==='saude')return manda(req,res,200,'ok','html');
   if(PUBLICO.test(p))return manda(req,res,200,fs.readFileSync(path.join(SITE,p)),path.extname(p).slice(1));
